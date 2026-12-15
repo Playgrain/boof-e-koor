@@ -20,7 +20,8 @@ export class Ui {
   /** Which full screen is open, if any. */
   open: 'title' | 'note' | 'menu' | 'light' | null = null;
   private rebuild: (() => void) | null = null;
-  private openedAt = 0;
+  private openedAt = -999;
+  private played = false;
 
   constructor(readonly settings: Settings, private readonly changed: () => void) {
     this.applyLanguage();
@@ -135,13 +136,14 @@ export class Ui {
       this.screen.replaceChildren(...build().filter((e) => e !== null));
       (chosen(active) ?? chosen(focus))?.focus({ preventScroll: true });
     };
-    if (this.open === null) this.openedAt = performance.now();
+    if (this.open === null && this.played) this.openedAt = performance.now();
     this.open = kind;
     this.rebuild = draw;
     draw();
   }
 
   close(): void {
+    this.played = true;
     this.open = null;
     this.rebuild = null;
     this.screen.hidden = true;

@@ -1,4 +1,4 @@
-import { actor, ambience, card, eyes, fade, flag, goto, lamp, prop, say, sound, view, wait, walk } from '../../engine/actions';
+import { actor, ambience, card, fade, flag, goto, lamp, prop, puzzle, say, sound, view, wait, walk } from '../../engine/actions';
 import type { SceneDef } from '../../engine/types';
 import { LAMP_HOME, newRoad, nobody, person, roomProps } from '../room';
 
@@ -47,7 +47,7 @@ export const guest: SceneDef = {
       on: 'use:girl',
       run: [
         fade(1, 1), view('eyes'), ambience(null), sound('paper'), fade(0, 1.2), say('guest.draw'),
-        eyes(),
+        puzzle('eyes'),
         wait(1.6), say('guest.right'), wait(1.2),
         // The lamp decides. What follows is dark, one sound, and hours.
         flag('eyesDrawn'), fade(1, 0.15), sound('blow'), view('room'), lamp(0, 0.1),
@@ -66,7 +66,7 @@ export const guest: SceneDef = {
       on: 'use:suitcase',
       run: [
         wait(0.5), say('guest.heavy'), wait(1.2), sound('knock', 'sound.knock'), wait(3), say('uncle.knock'),
-        fade(1, 2), flag('done'), wait(1), card('card.end'), goto('title'),
+        fade(1, 2), flag('done'), wait(1), goto('hearse'),
       ],
     },
   ],

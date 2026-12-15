@@ -1,4 +1,4 @@
-import type { Action, Actor, ActorId, AmbienceName, Condition, Flag, PictureBeat, Prop, PropId, SceneId, SoundName, Story, View } from './types';
+import type { Action, Actor, ActorId, AmbienceName, Condition, Flag, PictureBeat, Prop, PropId, PuzzleName, SceneId, SoundName, Story, View } from './types';
 import type { TextKey } from '../text';
 
 // Short names for story steps, so that scenes read like a script. Each returns plain data.
@@ -23,6 +23,6 @@ export const picture = (beat: PictureBeat): Action => ({ do: 'picture', beat });
 export const draft = (dx: number, depth: number, seconds: number): Action => ({ do: 'draft', dx, depth, seconds });
 export const leave = (id: ActorId, x: number, seconds: number): Action => ({ do: 'leave', id, x, seconds });
 export const road = (tree: number | null): Action => ({ do: 'road', tree });
-export const eyes = (): Action => ({ do: 'eyes' });
+export const puzzle = (name: PuzzleName): Action => ({ do: 'puzzle', name });
 export const when = (conditions: Condition[], ...run: Action[]): Action => ({ do: 'when', if: conditions, run });
 export const goto = (scene: SceneId | 'title'): Action => ({ do: 'goto', scene });

@@ -2,7 +2,7 @@
 
 A short, frightening 2D browser game by Playgrain, based on Sadegh Hedayat's novella. The full brief, with later decisions at its end, is `docs/DESIGN.md`. Read it before changing story, puzzles or mood, and update it when the design changes.
 
-Status: milestone 2 of 7 (prologue to chapter 3). On 2026-12-16 the user asked to build the remaining milestones without stopping, with a commit and push after each.
+Status: milestone 3 of 7 (prologue to chapter 5, all of part one). On 2026-12-16 the user asked to build the remaining milestones without stopping, with a commit and push after each.
 
 ## Commands
 
@@ -18,6 +18,7 @@ Other Playgrain games may be running on nearby ports. Do not stop servers you di
 - `src/engine/world.ts`: the whole game without drawing or sound. It knows time, the story and player actions, so tests can play it in Node.
 - `src/scenes/`: scenes are data: actors, props, stains, hotspots, hints, and triggers that run lists of steps (`engine/actions.ts`). The first trigger whose conditions hold is used, so order matters. `room.ts` holds the room shared by several chapters, `picture.ts` the picture that returns everywhere.
 - `src/light/` and `src/puzzles/`: pure puzzle logic. `tests/player.ts` knows how to finish every chapter: extend it with each new one.
+- A puzzle that needs more than hotspots and the room lamp is a class in `src/puzzles/` that extends `Puzzle`: it offers handles to press or drag, and the input layer makes them work with mouse, touch and keys. Start it from a scene with `puzzle('name')`.
 - `src/shapes/`: silhouettes as points. `src/render/`: draws a world, never changes it.
 - `src/audio/voices.ts`: every sound, made from noise and simple waves, on any audio context.
 - `src/input/`: usable things are real HTML buttons over the canvas, so Tab, Enter and touch work.
@@ -49,6 +50,6 @@ World rules: shadows that fit become true. Shadows do not lie: the painter and e
 
 - Only the palette in `config.ts` and tones between its colors. Blue-violet is for the flower and the eyes only.
 - Lines are short, calm and plain. No exclamation marks. Every key exists in both languages. The Persian still needs a native review.
-- At most one background sound per scene, and at most 8 laughs in the whole game (1 used).
+- At most one background sound per scene, and at most 8 laughs in the whole game (3 used).
 - No runtime dependencies, no network requests, no audio or image files except the icon.
 - Push to `main` (private repository, GitHub account `anvari1313`) after each milestone. No deploy until asked.

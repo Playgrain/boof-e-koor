@@ -51,8 +51,8 @@ button:focus, input:focus { outline: none; }
   transition: opacity 0.2s, transform 0.3s;
 }
 #spots button:focus-visible::after, #mark:focus-visible::after, #screen button:focus-visible::after { opacity: 1; transform: none; }
-#spots .lamp { cursor: grab; }
-#spots .lamp:active { cursor: grabbing; }
+#spots .drag { cursor: grab; }
+#spots .drag:active { cursor: grabbing; }
 
 #words {
   position: absolute;

@@ -1,5 +1,5 @@
 import { COLORS, SCENE_W, WALK, WALL_BASE_Y, WALL_DEPTH } from '../config';
-import type { Actor, ActorId, Pose } from '../engine/types';
+import type { Actor, ActorId, Pose, Story } from '../engine/types';
 import type { World } from '../engine/world';
 import { floorY, project, type LightPoint } from '../light/projection';
 import { OPENING, SHELF_Y, STEPS } from '../scenes/room';
@@ -17,6 +17,13 @@ export interface RoomOptions {
   /** The title shows the owl, but nobody who could throw it. */
   title: boolean;
 }
+
+/** What he carries, and where his hand is. */
+export const HELD: Record<NonNullable<Story['carrying']>, { shape: Shape; x: number; y: number; size: number }> = {
+  flask: { shape: things.flask, x: 24, y: 62, size: 0.62 },
+  suitcase: { shape: things.suitcase, x: 18, y: 12, size: 0.95 },
+  jar: { shape: things.jar, x: 20, y: 74, size: 0.6 },
+};
 
 interface Caster {
   shape: Shape;
@@ -83,6 +90,7 @@ export function drawRoom(g: Ctx, world: World, plaster: HTMLCanvasElement, optio
     for (const c of pile(story.cases)) add(c.shape, { x: props.table.x + c.x, depth: props.table.depth, lift: c.lift });
     if (props.stool.shown > 0) add(things.stool, props.stool);
     if (props.bed.shown > 0) add(things.bed, props.bed);
+    if (props.jar.shown > 0) add(things.jar, props.jar);
     if (props.suitcase.shown > 0) add(things.suitcase, props.suitcase);
     // Shadows do not lie. Nobody in the game ever mentions this.
     add(owl(POSE_HEIGHT[actors.painter.pose], world.owlGlance), actors.painter, actors.painter.shadow);
@@ -119,15 +127,20 @@ export function drawRoom(g: Ctx, world: World, plaster: HTMLCanvasElement, optio
       put(things.bed, props.bed);
       items.push({ depth: props.bed.depth, draw: () => sheet(g, props.bed.x, floorY(props.bed.depth), strength) });
     }
+    if (props.jar.shown > 0) items.push({ depth: props.jar.depth, draw: () => silhouette(g, things.jar, props.jar.x, floorY(props.jar.depth) - props.jar.lift, lamp, strength * 1.3, 1) });
+    if (story.flags.morning && !props.jar.shown) put(things.knife, { x: props.table.x + 32, depth: 5.9, lift: 46 + Math.ceil(story.cases / 2) * 7.4 });
     if (props.suitcase.shown > 0) put(things.suitcase, props.suitcase);
     for (const id of ['painter', 'uncle', 'girl'] as const) {
       const a = actors[id];
       if (!a.visible) continue;
       put(bodyOf(id, a, t), a, a.facing);
-      if (id === 'painter' && story.carrying === 'flask') {
+      if (id === 'painter' && story.carrying) {
         items.push({
           depth: a.depth - 0.01,
-          draw: () => silhouette(g, things.flask, a.x + 24 * a.facing, floorY(a.depth) - a.lift - 62, lamp, strength * 1.7, 1, 1, 0.62),
+          draw: () => {
+            const held = HELD[story.carrying!];
+            silhouette(g, held.shape, a.x + held.x * a.facing, floorY(a.depth) - a.lift - held.y, lamp, strength * 1.7, 1, 1, held.size);
+          },
         });
       }
     }

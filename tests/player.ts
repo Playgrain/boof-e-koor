@@ -2,7 +2,8 @@ import { expect } from 'vitest';
 import type { HotspotId, SceneId } from '../src/engine/types';
 import { World, type WorldEvent } from '../src/engine/world';
 import { solveLamp } from '../src/light/projection';
-import { ANSWERS, openness } from '../src/puzzles/eyes';
+import { BurialPuzzle } from '../src/puzzles/burial';
+import { ANSWERS, openness, type EyesPuzzle } from '../src/puzzles/eyes';
 import { wrongShadow } from '../src/puzzles/road';
 import { pointAt } from '../src/puzzles/trace';
 import { STROKES, strokeTrack } from '../src/scenes/picture';
@@ -32,7 +33,7 @@ export class Player {
   }
 
   settle(): void {
-    this.until('waiting to be free', () => this.world.free || this.world.trace !== null || this.world.eyes !== null);
+    this.until('waiting to be free', () => this.world.free || this.world.trace !== null || this.world.puzzling);
   }
 
   use(id: HotspotId): void {
@@ -114,23 +115,59 @@ export const plays: Record<SceneId, (p: Player) => void> = {
     p.settle();
     p.use('girl');
     p.use('girl');
+    p.settle();
+    const eyes = world.puzzle as EyesPuzzle;
     for (let round = 0; round < 3; round++) {
-      world.drawEyes(ANSWERS[round]);
-      expect(world.eyes!.round).toBe(round); // not before he has seen them
-      world.switchLamp();
-      p.until('her eyes', () => openness(world.eyes!) === 1);
-      world.switchLamp();
+      world.press(`stroke${ANSWERS[round]}`);
+      expect(eyes.state.round).toBe(round); // not before he has seen them
+      world.press('lamp');
+      p.until('her eyes', () => openness(eyes.state) === 1);
+      world.touch(); // any touch lights the lamp again
       if (round === 0) {
-        world.drawEyes(0);
-        expect(world.eyes!.wrong).not.toBeNull();
-        p.until('the wrong stroke fades', () => !world.eyes!.wrong);
+        world.press('stroke0');
+        expect(eyes.state.wrong).not.toBeNull();
+        p.until('the wrong stroke fades', () => !eyes.state.wrong);
       }
-      world.drawEyes(ANSWERS[round]);
+      world.press(`stroke${ANSWERS[round]}`);
     }
     p.until('morning', () => !!world.story.flags.morning);
     p.settle();
     expect(world.actors.girl.visible).toBe(false);
     world.use('suitcase');
-    p.until('the end of the night', () => !!world.story.flags.done);
+    p.until('the hearse', () => world.scene.id === 'hearse');
+  },
+  hearse(p) {
+    const { world } = p;
+    p.until('the burial ground', () => world.puzzling);
+    const burial = world.puzzle as BurialPuzzle;
+    for (const [x, y] of [[300, 700], [1300, 800], [700, 760]]) {
+      world.drag('lamp', x, y);
+      for (let i = 0; i < 40; i++) p.tick();
+      expect(world.puzzling).toBe(true);
+    }
+    const start = { ...burial.lamp };
+    burial.solve();
+    const [x, y] = [burial.lamp.x + 9, burial.lamp.y - 34 - 2];
+    burial.lamp = start;
+    world.drag('lamp', x, y);
+    p.until('the grave', () => !!world.story.flags.buried);
+    p.settle();
+    expect(world.story.carrying).toBe('jar');
+    p.use('stream');
+    for (let i = 0; i < 4; i++) {
+      world.press('hands');
+      for (let k = 0; k < 45; k++) p.tick();
+    }
+    p.until('home', () => world.scene.id === 'jar');
+  },
+  jar(p) {
+    const { world } = p;
+    p.settle();
+    p.use('jar');
+    p.settle();
+    world.drag('jar', 800 - 2.46 * 235, 720); // turned by hand, almost to the front
+    world.drag('sheet', 806, 425);
+    p.until('the same eyes', () => !!world.story.flags.sameFace);
+    p.until('the end of part one', () => world.scene.id !== 'jar' || p.events.some((e) => e.type === 'title'));
   },
 };

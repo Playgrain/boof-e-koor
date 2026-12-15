@@ -1,6 +1,8 @@
 import { COLORS, MAX_DPR, SCENE_H, SCENE_W, WALL_BASE_Y } from '../config';
 import type { World } from '../engine/world';
+import { drawBurial, drawRide, drawWash } from './burial';
 import { drawEyesView } from './eyes';
+import { drawJar, drawSmoke } from './jar';
 import { drawCase, drawOpening } from './picture';
 import { drawRoad } from './road';
 import { drawGlows, drawRoom } from './room';
@@ -43,7 +45,14 @@ export class Renderer {
     else if (world.view === 'case' && !look.title) drawCase(g, world);
     else if (world.view === 'opening' && !look.title) drawOpening(g, world, look.calm);
     else if (world.view === 'eyes' && !look.title) drawEyesView(g, world, look.calm);
-    else if (world.scene.place === 'road' && !look.title) {
+    else if (world.view === 'ride' && !look.title) drawRide(g, world, look.calm);
+    else if (world.view === 'wash' && !look.title) drawWash(g, world, look.calm);
+    else if (world.view === 'jar' && !look.title) drawJar(g, world, look.calm);
+    else if (world.view === 'smoke' && !look.title) drawSmoke(g, world, look.calm);
+    else if (world.scene.place === 'burial' && !look.title) {
+      drawBurial(g, world, look.calm);
+      drawGlows(g, world, look.glows);
+    } else if (world.scene.place === 'road' && !look.title) {
       drawRoad(g, world, look.calm);
       drawGlows(g, world, look.glows);
     } else drawRoom(g, world, this.plaster, look);

@@ -64,8 +64,8 @@ export function drawRoad(g: Ctx, world: World, calm: boolean): void {
   // The stream is never in the same place.
   const at = home ? 640 : [150, 1500, 690][road.loop] ?? 150;
   g.save();
-  g.translate(at - 850 * 0.62, HORIZON - 298 * 0.62);
-  g.scale(0.62, 0.62);
+  g.translate(at - 850 * 0.62, HORIZON - 298 * 0.76);
+  g.scale(0.62, 0.76);
   drawStream(g, t, calm);
   g.restore();
 

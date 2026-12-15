@@ -1,9 +1,10 @@
 import { HINTS, LAMP, MATCH, TRACE, WALK } from '../config';
 import { measureFit } from '../light/matching';
-import { floorY, project, solveLamp, type LightPoint } from '../light/projection';
+import { depthAtY, floorY, project, solveLamp, type LightPoint } from '../light/projection';
 import { STROKES, strokeTrack } from '../scenes/picture';
 import { scenes } from '../scenes';
-import { drawStroke, newEyes, passTime, switchLamp, ROUNDS, ANSWERS, type Eyes } from '../puzzles/eyes';
+import { puzzles } from '../puzzles';
+import type { Handle, Puzzle } from '../puzzles/puzzle';
 import { LOOPS, TREES, take, wrongShadow } from '../puzzles/road';
 import { traceTo } from '../puzzles/trace';
 import type { Pt } from '../shapes/geometry';
@@ -36,11 +37,14 @@ export class World {
   lamp = { x: 0, depth: 0, lit: 1 };
   stains: Record<StainId, { closeness: number; joined: number }> = { steps: { closeness: 0, joined: 0 } };
   view: View = 'room';
+  /** Seconds since the view changed. */
+  viewAge = 0;
   /** 0 = open, 1 = black. */
   fade = 1;
   line: { key: TextKey; card: boolean } | null = null;
   trace: { round: number; runsOnAfter: number; stroke: number; progress: number; runningOn: boolean } | null = null;
-  eyes: Eyes | null = null;
+  /** Stays after it is solved, until the view changes, so it can still be drawn. */
+  puzzle: Puzzle | null = null;
   picture: { beat: PictureBeat; since: number; flow: number } = { beat: 'still', since: 0, flow: 0 };
   /** Seconds since the story last moved. */
   idle = 0;
@@ -67,7 +71,7 @@ export class World {
     this.fade = 1;
     this.line = null;
     this.trace = null;
-    this.eyes = null;
+    this.puzzle = null;
     this.picture = { beat: 'still', since: 0, flow: 0 };
     this.walkTarget = null;
     this.jump = null;
@@ -165,21 +169,30 @@ export class World {
     this.setInk(traceTo(strokeTrack(this.trace.stroke, this.trace.round), this.trace.progress, hand));
   }
 
-  /** Puts the lamp out or lights it, while he draws her eyes. */
-  switchLamp(): void {
-    if (!this.eyes || this.eyes.round >= ROUNDS) return;
-    this.eyes = switchLamp(this.eyes);
-    this.emit({ type: 'sound', name: this.eyes.lit ? 'match' : 'blow' });
+  /** True while a puzzle waits for the player. */
+  get puzzling(): boolean {
+    return this.queue[0]?.do === 'puzzle' && !!this.puzzle && !this.puzzle.done;
   }
 
-  drawEyes(choice: number): void {
-    if (!this.eyes) return;
-    const { round } = this.eyes;
-    this.eyes = drawStroke(this.eyes, choice);
-    if (this.eyes.round > round) {
-      this.idle = 0;
-      this.emit({ type: 'sound', name: 'paper' });
-    }
+  /** Everything that can be pressed or dragged now, apart from hotspots. */
+  handles(): Handle[] {
+    if (this.puzzling) return this.puzzle!.handles();
+    if (!this.lampMovable) return [];
+    return [{ id: 'lamp', label: 'thing.lamp', x: this.lamp.x, y: this.lampY - 34, w: 96, h: 110, kind: 'drag' }];
+  }
+
+  press(id: string): void {
+    if (this.puzzling) this.puzzle!.press(id);
+  }
+
+  /** Moves the middle of a handle. */
+  drag(id: string, x: number, y: number): void {
+    if (this.puzzling) this.puzzle!.drag(id, x, y);
+    else if (id === 'lamp') this.moveLamp(x, depthAtY(Math.min(floorY(LAMP.minDepth), y + 34)));
+  }
+
+  touch(): void {
+    if (this.puzzling) this.puzzle!.touch();
   }
 
   holdPen(on: boolean): void {
@@ -189,10 +202,7 @@ export class World {
   /** Development and tests: finish whatever puzzle is open. */
   solve(): void {
     if (this.trace) this.trace = { ...this.trace, stroke: STROKES.length };
-    if (this.eyes) {
-      this.eyes = { ...this.eyes, lit: true, seen: true, wrong: null };
-      this.drawEyes(ANSWERS[this.eyes.round]);
-    }
+    if (this.puzzling) this.puzzle!.solve();
     const stain = this.openStain();
     if (stain && this.lampMovable) Object.assign(this.lamp, solveLamp(this.props[stain.prop], stain));
   }
@@ -201,10 +211,11 @@ export class World {
 
   update(dt: number): void {
     this.time += dt;
+    this.viewAge += dt;
     this.picture.since += dt;
     // Time inside the picture stands still before he laughs.
     if (this.picture.beat !== 'stop' && this.picture.beat !== 'laugh') this.picture.flow += dt;
-    if (this.free || this.trace || this.eyes) this.idle += dt;
+    if (this.free || this.trace || this.puzzling) this.idle += dt;
     this.updateJump(dt);
     this.updateWalk(dt);
     this.updateStain(dt);
@@ -356,6 +367,7 @@ export class World {
         return;
       case 'view':
         this.view = action.view;
+        this.viewAge = 0;
         break;
       case 'cases':
         this.story.cases += action.add;
@@ -383,8 +395,8 @@ export class World {
         if (this.story.road.loop >= LOOPS) this.story.flags.roadDone = true;
         this.idle = 0;
         break;
-      case 'eyes':
-        this.eyes = newEyes();
+      case 'puzzle':
+        this.puzzle = puzzles[action.name]();
         this.idle = 0;
         return;
       case 'when':
@@ -445,9 +457,8 @@ export class World {
         this.step(this.actors[action.id], action.x, WALK.speed * dt);
         this.fade = between(1, k);
         break;
-      case 'eyes':
-        if (this.eyes) this.eyes = passTime(this.eyes, dt);
-        k = this.eyes && this.eyes.round < ROUNDS ? 0 : 1;
+      case 'puzzle':
+        k = this.updatePuzzle(dt) ? 1 : 0;
         break;
       case 'climb':
         k = this.updateClimb(action) ? 1 : 0;
@@ -461,6 +472,16 @@ export class World {
     if (k >= 1) this.next();
   }
 
+  private updatePuzzle(dt: number): boolean {
+    const puzzle = this.puzzle!;
+    puzzle.update(dt);
+    for (const name of puzzle.sounds.splice(0)) this.emit({ type: 'sound', name });
+    if (puzzle.progress !== this.puzzleProgress) this.idle = 0;
+    this.puzzleProgress = puzzle.progress;
+    return puzzle.done;
+  }
+
+  private puzzleProgress = 0;
   private draftFrom: LightPoint = { x: 0, depth: 0 };
   private climbFrom: LightPoint & { lift: number } = { x: 0, depth: 0, lift: 0 };
   private climbLeg = -1;
@@ -518,6 +539,11 @@ export class World {
       trace.progress = 0;
       trace.runningOn = false;
     }
+  }
+
+  /** How clearly the low tone should sound. */
+  get closeness(): number {
+    return this.puzzling ? this.puzzle!.closeness : Math.max(...Object.values(this.stains).map((x) => x.closeness));
   }
 
   /** Where the lamp stands on the screen. */

@@ -18,7 +18,7 @@ const shot = async (name) => page.screenshot({ path: `${dir}/${String(++n).padSt
 const wait = (ms) => page.waitForTimeout(ms);
 const state = () => page.evaluate(() => {
   const w = window.koor.world;
-  return { line: w.line?.key ?? null, free: w.free, flags: w.story.flags, scene: w.scene.id, view: w.view, trace: w.trace && { ...w.trace }, beat: w.picture.beat, lamp: { ...w.lamp }, stain: { ...w.stains.steps }, eyes: w.eyes && { ...w.eyes }, road: w.story.road, open: window.koor.ui.open };
+  return { line: w.line?.key ?? null, free: w.free, flags: w.story.flags, scene: w.scene.id, view: w.view, trace: w.trace && { ...w.trace }, beat: w.picture.beat, lamp: { ...w.lamp }, stain: { ...w.stains.steps }, eyes: w.puzzling ? w.puzzle.state : null, puzzling: w.puzzling, spot: w.puzzle?.progress, road: w.story.road, open: window.koor.ui.open };
 });
 const seen = new Set();
 /** Reads every line until the condition holds. */
@@ -48,6 +48,29 @@ const ask = (path, name, ...args) => page.evaluate(async ([p, n, a]) => { const 
 async function press(id) {
   if (mode === 'keys') await focus(id).then(() => page.keyboard.press('Enter'));
   else await page.click(`#spots [data-id="${id}"]`);
+}
+/** Moves a handle near to a place, the last part slowly, as a hand would. */
+async function pull(id, goal, steps = 14) {
+  if (mode === 'keys') {
+    await focus(`handle:${id}`);
+    for (const [axis, less, more] of [['x', 'ArrowLeft', 'ArrowRight'], ['y', 'ArrowUp', 'ArrowDown']]) {
+      for (let i = 0; i < 80; i++) {
+        const d = await page.evaluate(([n, a, g]) => { const h = window.koor.world.handles().find((x) => x.id === n); return h ? g[a] - h[a] : 0; }, [id, axis, goal]);
+        if (Math.abs(d) < 4) break;
+        await page.keyboard.down(d < 0 ? less : more);
+        await wait(Math.min(900, Math.max(16, Math.abs(d) * 3)));
+        await page.keyboard.up(d < 0 ? less : more);
+      }
+    }
+    return;
+  }
+  const k = 1280 / 1600;
+  const h = await page.evaluate((n) => window.koor.world.handles().find((x) => x.id === n), id);
+  await page.mouse.move(h.x * k, h.y * k);
+  await page.mouse.down();
+  await page.mouse.move(goal.x * k, goal.y * k, { steps });
+  await wait(120);
+  await page.mouse.up();
 }
 async function focus(id) {
   for (let i = 0; i < 30; i++) {
@@ -112,7 +135,7 @@ const chapters = {
 
     if (mode === 'keys') {
       for (let i = 0; i < 20; i++) {
-        if ((await page.evaluate(() => document.activeElement?.dataset?.id)) === 'lamp') break;
+        if ((await page.evaluate(() => document.activeElement?.dataset?.id)) === 'handle:lamp') break;
         await page.keyboard.press('Tab');
       }
       const lamp = () => page.evaluate(() => ({ ...window.koor.world.lamp, real: window.koor.world.stains.steps }));
@@ -122,7 +145,7 @@ const chapters = {
         await page.keyboard.up(key);
       }
     } else {
-      const b = await page.locator('#spots .lamp').boundingBox();
+      const b = await page.locator('#spots [data-id="handle:lamp"]').boundingBox();
       const [x, y, k] = [b.x + b.width / 2, b.y + b.height / 2, 1280 / 1600];
       await page.mouse.move(x, y);
       await page.mouse.down();
@@ -203,26 +226,75 @@ const chapters = {
     await until((s) => s.eyes && !s.line, 'the drawing');
     const answers = await ask('/src/puzzles/eyes.ts', 'ANSWERS');
     for (let round = 0; round < 3; round++) {
-      await press('eyesLamp');
+      await press('handle:lamp');
       await until((s) => s.eyes?.seen, 'her eyes');
       await shot(`eyes-open-${round}`);
-      await press('eyesLamp');
-      await page.waitForSelector('#spots [data-id="stroke0"]:not([hidden])');
+      await press('handle:lamp');
+      await page.waitForSelector('#spots [data-id="handle:stroke0"]:not([hidden])');
       await wait(500);
       await shot(`strokes-${round}`);
       if (round === 1) {
-        await press('stroke0');
+        await press('handle:stroke0');
         await wait(200);
         await shot('wrong-stroke');
         await until((s) => !s.eyes.wrong, 'fading');
       }
-      await press(`stroke${answers[round]}`);
+      await press(`handle:stroke${answers[round]}`);
     }
     await wait(300);
     await shot('eyes-done');
     await until((s) => s.flags.morning && s.free, 'morning');
     await shot('suitcase');
     await use('suitcase');
+  },
+  async hearse() {
+    await until((s) => s.scene === 'hearse' && s.view === 'ride' && s.line === 'hearse.houses', 'the ride');
+    await until((s) => s.puzzling, 'the burial ground');
+    await shot('burial-start');
+    await pull('lamp', { x: 620, y: 760 });
+    await wait(400);
+    await shot('burial-closer');
+    await pull('lamp', { x: 470, y: 792 });
+    await wait(900);
+    await shot('burial-solved');
+    await until((s) => s.flags.buried && s.free, 'the jar');
+    await shot('after');
+    await use('stream');
+    await until((s) => s.puzzling, 'the water');
+    for (let i = 0; i < 4; i++) {
+      await wait(700);
+      await shot(`wash-${i}`);
+      await press('handle:hands');
+      await wait(900);
+    }
+  },
+  async jar() {
+    await until((s) => s.scene === 'jar' && s.free, 'home');
+    await shot('home');
+    await use('jar');
+    await until((s) => s.puzzling, 'the jar');
+    await shot('jar-start');
+    for (let i = 0; i < 12; i++) {
+      const turn = await page.evaluate(() => window.koor.world.puzzle.turn);
+      if (Math.abs(turn) < 0.05) break;
+      if (mode === 'keys') {
+        await focus('handle:jar');
+        const key = turn > 0 ? 'ArrowLeft' : 'ArrowRight';
+        await page.keyboard.down(key);
+        await wait(Math.min(700, Math.max(16, Math.abs(turn) * 500)));
+        await page.keyboard.up(key);
+      } else await pull('jar', { x: 800 - Math.max(-320, Math.min(320, turn * 235)), y: 720 });
+    }
+    await shot('jar-turned');
+    await pull('sheet', { x: 800, y: 430 });
+    await wait(900);
+    await shot('jar-same');
+    await until((s) => s.view === 'smoke', 'the smoke');
+    await wait(5000 / Number(speed));
+    await shot('smoke');
+    await until((s) => s.line === 'jar.room', 'the room goes');
+    await wait(3000 / Number(speed));
+    await shot('smoke-late');
   },
 };
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LAMP, TRACE } from '../src/config';
 import { solveLamp } from '../src/light/projection';
 import { OPEN, newEyes, openness, passTime, switchLamp } from '../src/puzzles/eyes';
+import { spread } from '../src/puzzles/burial';
 import { LOOPS, take, wrongShadow, type Road } from '../src/puzzles/road';
 import { sceneOrder } from '../src/scenes';
 import { DT, Player, plays } from './player';
@@ -23,7 +24,7 @@ describe('playthrough', () => {
       const p = new Player();
       p.world.load(id);
       p.settle();
-      expect(p.world.hotspots().length, id).toBeGreaterThan(0);
+      expect(p.world.hotspots().length + p.world.handles().length, id).toBeGreaterThan(0);
       expect(p.world.fade, id).toBe(0);
     }
   });
@@ -56,8 +57,10 @@ describe('playthrough', () => {
         else if (roll < 0.5) world.ground(random() * 1600);
         else if (roll < 0.6) world.moveLamp(random() * 1600, random() * 6);
         else if (roll < 0.65) world.solve();
-        if (world.eyes && random() < 0.3) world.switchLamp();
-        if (world.eyes && random() < 0.3) world.drawEyes(Math.floor(random() * 3));
+        for (const h of world.handles()) {
+          if (random() < 0.3) world.press(h.id);
+          if (h.kind === 'drag' && random() < 0.3) world.drag(h.id, random() * 1600, random() * 900);
+        }
         for (let k = 0; k < random() * 60 && !left(); k++) p.tick();
       }
       if (left()) {
@@ -65,7 +68,11 @@ describe('playthrough', () => {
         continue;
       }
       p.settle();
-      if (p.world.trace || p.world.eyes) continue;
+      if (p.world.trace) continue;
+      if (p.world.puzzling) {
+        expect(p.world.puzzle!.hint).toBeTruthy();
+        continue;
+      }
       expect(p.world.hint(), `seed ${seed}`).toBeDefined();
       expect(p.world.hotspots().length, `seed ${seed}`).toBeGreaterThan(0);
     }
@@ -123,6 +130,14 @@ describe('puzzles', () => {
     }
     for (let walks = 0; walks < 30; walks++) for (let loop = 0; loop < 3; loop++) expect([0, 1, 2]).toContain(wrongShadow({ loop, walks }));
     expect(take({ loop: 1, walks: 4 }, null)).toEqual({ loop: 1, walks: 5 });
+  });
+
+  it('have one place for the lamp at the burial ground', () => {
+    const fitting: [number, number][] = [];
+    for (let x = 140; x <= 1460; x += 6) for (let y = 610; y <= 846; y += 3) if (spread({ x, y }) < 70) fitting.push([x, y]);
+    expect(fitting.length).toBeGreaterThan(8); // a hand can find it
+    const xs = fitting.map(([x]) => x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(140); // and it is one place
   });
 
   it('keep her eyes closed while the lamp is lit', () => {

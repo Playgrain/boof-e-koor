@@ -313,3 +313,12 @@ Decisions made while building, newest milestone last. The brief above is otherwi
 - **The road:** the tree is chosen by walking past it. Leaving at the edge of the picture counts as a wrong choice. The wrong shadow is under another tree after every walk, so it cannot be found by counting.
 - **Her eyes** are drawn in three parts: the outline, the brow, and where they look. In the first two rounds they look past the player, in the last one at the player. They open again every few seconds in the dark, so nothing can be missed for good.
 - Finished chapters continue into the next one, and "Continue" returns to the start of the last chapter reached.
+
+### Milestone 3
+
+- **The burial puzzle follows real light.** Shadows from one lamp always spread apart, so three of them can only end at the same point if the things stand in one line with the lamp. The painter, the ruin and the cypress do, and their shadows have different lengths. There is exactly one place for the lamp, far away at the front on the left.
+- **The knife with the bone handle** now lies on the table at the end of chapter 3, named once. Chapter 6 asks for the things of part one in order, and without this the knife would never have been seen.
+- **The jar's face has no mouth.** With one it looked friendly.
+- The ink is washed four times. The last time it fills the picture, which is the way home.
+- When he comes home, only four pen cases are left on the table.
+- The old man laughs once during the ride and once at the grave. Three laughs are used so far.

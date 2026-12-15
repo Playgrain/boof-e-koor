@@ -1,6 +1,6 @@
 import { COLORS, SCENE_H, SCENE_W } from '../config';
 import type { World } from '../engine/world';
-import { ANSWERS, ROUNDS, mayDraw, openness } from '../puzzles/eyes';
+import { ANSWERS, CARDS, EyesPuzzle, LAMP_AT, ROUNDS, mayDraw, openness } from '../puzzles/eyes';
 import { faint, glow, mix, waver, type Ctx } from './tools';
 import { pathOf } from './tools';
 import { things } from '../shapes/figures';
@@ -15,8 +15,6 @@ export interface EyeLook {
 }
 export const HER: EyeLook = { shape: ANSWERS[0], brow: ANSWERS[1], gaze: ANSWERS[2] };
 
-export const CARDS = [440, 740, 1040].map((x) => ({ x, y: 738, w: 250, h: 130 }));
-export const LAMP_AT = { x: 1370, y: 760 };
 
 interface EyeStyle {
   /** How many of the three parts are drawn. */
@@ -29,76 +27,83 @@ interface EyeStyle {
   ink: number;
 }
 
-/** Both eyes around a middle point. `s` is the scale. The left one is the mirror of the right. */
+/** Both eyes around a middle point. `s` is the scale. */
 export function drawEyes(g: Ctx, cx: number, cy: number, s: number, look: EyeLook, style: EyeStyle): void {
   for (const side of [-1, 1] as const) {
     g.save();
     g.translate(cx + side * 108 * s, cy);
-    g.scale(side * s, s);
-    const outer = [17, -20, 0][look.shape];
-    const arch = [40, 38, 58][look.shape];
-    const up = arch * style.open;
-    const path = new Path2D();
-    path.moveTo(-70, 8);
-    path.bezierCurveTo(-38, -up, 24, -up * 1.1 + outer * 0.5, 74, outer);
-    path.bezierCurveTo(36, 30 * (0.4 + style.open * 0.6) + outer * 0.4, -30, 30 * (0.4 + style.open * 0.6), -70, 8);
-    const gazeX = [0, -30, 30][look.gaze] * side;
-    if (style.alive) {
-      const white = g.createRadialGradient(0, 14, 4, 0, 4, 84);
-      white.addColorStop(0, mix(dark, paper, 0.62));
-      white.addColorStop(1, mix(dark, paper, 0.2));
-      g.fillStyle = white;
-      g.fill(path);
-    }
-    const has = (part: number): boolean => (style.only === undefined ? style.parts > part : style.only === part);
-    if (has(2)) {
-      g.save();
-      g.clip(path);
-      g.fillStyle = faint(flower, style.ink);
-      g.beginPath();
-      g.arc(gazeX + 2, -8 + outer * 0.15, 29, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = faint(dark, style.ink);
-      g.beginPath();
-      g.arc(gazeX + 2, -8 + outer * 0.15, style.alive ? 18 : 14, 0, Math.PI * 2);
-      g.fill();
-      // The lid lies over the upper part, in both the dark and the drawing.
-      const lid = g.createLinearGradient(0, -up * 0.8, 0, 4);
-      lid.addColorStop(0, faint(dark, style.alive ? 0.85 : 0.5 * style.ink));
-      lid.addColorStop(1, faint(dark, 0));
-      g.fillStyle = lid;
-      g.fill(path);
-      g.restore();
-    }
-    g.lineCap = 'round';
-    g.strokeStyle = style.alive ? mix(dark, wall, 0.6) : faint(dark, style.ink);
-    g.lineWidth = style.alive ? 5 : 4.6;
-    if (has(0)) {
-      g.stroke(path);
-      // A heavier line above, where the lashes are.
-      g.lineWidth *= 1.9;
-      g.beginPath();
-      g.moveTo(-62, 1);
-      g.bezierCurveTo(-36, -up, 24, -up * 1.1 + outer * 0.5, 82, outer - 3);
-      g.stroke();
-    }
-    if (has(1)) {
-      // The brow: flat, drawn together, or raised.
-      g.strokeStyle = style.alive ? mix(dark, paper, 0.36 * style.open) : faint(dark, style.ink);
-      g.lineWidth = 5;
-      g.beginPath();
-      const [a, b, c] = [[-58, -56, -54], [-30, -60, -78], [-62, -104, -50]][look.brow];
-      g.moveTo(-62, a);
-      g.quadraticCurveTo(6, b, 82, c);
-      g.stroke();
-    }
+    drawEye(g, side, s, look, style);
     g.restore();
   }
 }
 
+/** One eye around its own middle. The left one (-1) is the mirror of the right. */
+export function drawEye(g: Ctx, side: -1 | 1, s: number, look: EyeLook, style: EyeStyle): void {
+  g.save();
+  g.scale(side * s, s);
+  const outer = [17, -20, 0][look.shape];
+  const arch = [40, 38, 58][look.shape];
+  const up = arch * style.open;
+  const path = new Path2D();
+  path.moveTo(-70, 8);
+  path.bezierCurveTo(-38, -up, 24, -up * 1.1 + outer * 0.5, 74, outer);
+  path.bezierCurveTo(36, 30 * (0.4 + style.open * 0.6) + outer * 0.4, -30, 30 * (0.4 + style.open * 0.6), -70, 8);
+  const gazeX = [0, -30, 30][look.gaze] * side;
+  if (style.alive) {
+    const white = g.createRadialGradient(0, 14, 4, 0, 4, 84);
+    white.addColorStop(0, mix(dark, paper, 0.62));
+    white.addColorStop(1, mix(dark, paper, 0.2));
+    g.fillStyle = white;
+    g.fill(path);
+  }
+  const has = (part: number): boolean => (style.only === undefined ? style.parts > part : style.only === part);
+  if (has(2)) {
+    g.save();
+    g.clip(path);
+    g.fillStyle = faint(flower, style.ink);
+    g.beginPath();
+    g.arc(gazeX + 2, -8 + outer * 0.15, 29, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = faint(dark, style.ink);
+    g.beginPath();
+    g.arc(gazeX + 2, -8 + outer * 0.15, style.alive ? 18 : 14, 0, Math.PI * 2);
+    g.fill();
+    // The lid lies over the upper part, in both the dark and the drawing.
+    const lid = g.createLinearGradient(0, -up * 0.8, 0, 4);
+    lid.addColorStop(0, faint(dark, style.alive ? 0.85 : 0.5 * style.ink));
+    lid.addColorStop(1, faint(dark, 0));
+    g.fillStyle = lid;
+    g.fill(path);
+    g.restore();
+  }
+  g.lineCap = 'round';
+  g.strokeStyle = style.alive ? mix(dark, wall, 0.6) : faint(dark, style.ink);
+  g.lineWidth = style.alive ? 5 : 4.6;
+  if (has(0)) {
+    g.stroke(path);
+    // A heavier line above, where the lashes are.
+    g.lineWidth *= 1.9;
+    g.beginPath();
+    g.moveTo(-62, 1);
+    g.bezierCurveTo(-36, -up, 24, -up * 1.1 + outer * 0.5, 82, outer - 3);
+    g.stroke();
+  }
+  if (has(1)) {
+    // The brow: flat, drawn together, or raised.
+    g.strokeStyle = style.alive ? mix(dark, paper, 0.36 * style.open) : faint(dark, style.ink);
+    g.lineWidth = 5;
+    g.beginPath();
+    const [a, b, c] = [[-58, -56, -54], [-30, -60, -78], [-62, -104, -50]][look.brow];
+    g.moveTo(-62, a);
+    g.quadraticCurveTo(6, b, 82, c);
+    g.stroke();
+  }
+  g.restore();
+}
+
 /** The sheet on his knees, or the dark with her in it. */
 export function drawEyesView(g: Ctx, world: World, calm: boolean): void {
-  const eyes = world.eyes;
+  const eyes = world.puzzle instanceof EyesPuzzle ? world.puzzle.state : null;
   const t = calm ? 0 : world.time;
   g.fillStyle = dark;
   g.fillRect(0, 0, SCENE_W, SCENE_H);

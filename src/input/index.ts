@@ -1,13 +1,12 @@
-import { LAMP, SCENE_W } from '../config';
-import { mayDraw } from '../puzzles/eyes';
-import { CARDS, LAMP_AT } from '../render/eyes';
-import { depthAtY, floorY } from '../light/projection';
+import { SCENE_W } from '../config';
 import type { HotspotId } from '../engine/types';
 import type { World } from '../engine/world';
+import type { Handle } from '../puzzles/puzzle';
 import type { Pt } from '../shapes/geometry';
 import type { Ui } from '../ui';
 
-type SpotId = HotspotId | 'lamp' | 'pen' | 'eyesLamp' | 'stroke0' | 'stroke1' | 'stroke2';
+/** Handles of puzzles have ids of their own, with a prefix so they never meet a hotspot. */
+type SpotId = HotspotId | 'pen' | `handle:${string}`;
 
 /**
  * Turns pointer and keys into actions. Usable things are real buttons over the
@@ -23,6 +22,7 @@ export class Input {
   private readonly keys = new Set<string>();
   private readonly touches = new Set<number>();
   private drawing = false;
+  private held = 0;
   private lastFocus: SpotId | null = null;
 
   constructor(private readonly world: World, private readonly ui: Ui, private readonly toggleMenu: () => void) {
@@ -64,10 +64,8 @@ export class Input {
     (document.activeElement as HTMLElement | null)?.blur();
     this.lastFocus = null;
     if (this.world.line) this.continue();
-    else if (this.world.eyes) {
-      // In the dark nobody finds the lamp. Any touch lights it.
-      if (!this.world.eyes.lit) this.world.switchLamp();
-    } else if (this.world.trace) {
+    else if (this.world.puzzling) this.world.touch();
+    else if (this.world.trace) {
       this.drawing = true;
       this.world.draw(this.pointer);
     } else this.world.ground(this.pointer[0]);
@@ -105,7 +103,7 @@ export class Input {
     }
     if (e.code.startsWith('Arrow')) e.preventDefault();
     // On the steps, walking means going down. One press, one step.
-    if (fresh && /^(Key[AD]|Arrow(Left|Right|Down))$/.test(e.code) && !this.lampFocused && this.world.free && !this.world.holds(this.world.scene.canWalk)) {
+    if (fresh && /^(Key[AD]|Arrow(Left|Right|Down))$/.test(e.code) && !this.focusedHandle && this.world.free && !this.world.holds(this.world.scene.canWalk)) {
       this.world.ground(this.world.actors.painter.x);
     }
   }
@@ -129,12 +127,17 @@ export class Input {
     this.world.holdPen(false);
   }
 
-  private get lampFocused(): boolean {
-    return document.activeElement === this.buttons.get('lamp');
+  /** The draggable handle that has the focus. Arrow keys move it. */
+  private get focusedHandle(): Handle | undefined {
+    const id = (document.activeElement as HTMLElement | null)?.dataset?.id;
+    const handles = this.world.handles().filter((h) => h.kind === 'drag');
+    // If there is only one thing to move, it need not be chosen first.
+    if (this.world.puzzling && handles.length === 1 && !id) return handles[0];
+    return handles.find((h) => `handle:${h.id}` === id);
   }
 
   private direction(): -1 | 0 | 1 {
-    const arrows = !this.lampFocused;
+    const arrows = !this.focusedHandle;
     const right = this.keys.has('KeyD') || (arrows && this.keys.has('ArrowRight'));
     const left = this.keys.has('KeyA') || (arrows && this.keys.has('ArrowLeft'));
     return right === left ? 0 : right ? 1 : -1;
@@ -145,10 +148,14 @@ export class Input {
     const paused = this.ui.open !== null;
     if (!paused) {
       if (this.direction() !== 0) world.steer(this.direction());
-      if (this.lampFocused) {
+      const handle = this.focusedHandle;
+      if (handle && !world.line) {
         const dx = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'));
-        const dy = Number(keys.has('ArrowUp')) - Number(keys.has('ArrowDown'));
-        if (dx || dy) world.moveLamp(world.lamp.x + dx * LAMP.keySpeedX * dt, world.lamp.depth + dy * LAMP.keySpeedDepth * dt);
+        const dy = Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp'));
+        // Slow at first, so that small corrections are possible.
+        this.held = dx || dy ? this.held + dt : 0;
+        const speed = 24 + Math.min(1, this.held / 0.9) * 190;
+        if (dx || dy) world.drag(handle.id, handle.x + dx * speed * dt, handle.y + dy * speed * 0.5 * dt);
       }
     }
     this.placeButtons(paused);
@@ -160,20 +167,10 @@ export class Input {
     const wanted = new Map<SpotId, { label: string; x: number; y: number; w: number; h: number }>();
     if (!paused && !world.line) {
       for (const h of world.hotspots()) wanted.set(h.id, { ...h, label: this.ui.text(h.label) });
-      if (world.lampMovable) wanted.set('lamp', { label: this.ui.text('thing.lamp'), x: world.lamp.x, y: world.lampY - 34, w: 96, h: 110 });
+      for (const h of world.handles()) wanted.set(`handle:${h.id}`, { ...h, label: this.ui.text(h.label) });
       if (world.trace && world.trace.runsOnAfter > 0) {
         wanted.set('pen', { label: this.ui.text('thing.pen'), x: 800, y: 690, w: 260, h: 10 });
       }
-    }
-    if (!paused && !world.line && world.eyes) {
-      const { eyes } = world;
-      if (mayDraw(eyes)) {
-        CARDS.forEach((card, i) => {
-          const n = i as 0 | 1 | 2;
-          wanted.set(`stroke${n}`, { ...card, label: this.ui.text(`thing.stroke${n}`) });
-        });
-      }
-      wanted.set('eyesLamp', { label: this.ui.text(eyes.lit ? 'thing.darken' : 'thing.lighten'), x: LAMP_AT.x, y: LAMP_AT.y - 20, w: 150, h: 150 });
     }
     for (const [id, spot] of wanted) {
       let b = this.buttons.get(id);
@@ -204,29 +201,35 @@ export class Input {
     b.addEventListener('focus', () => {
       if (b.matches(':focus-visible')) this.lastFocus = id;
     });
-    if (id === 'lamp') this.dragLamp(b);
-    else if (id === 'eyesLamp') b.onclick = () => this.world.switchLamp();
-    else if (id === 'stroke0' || id === 'stroke1' || id === 'stroke2') b.onclick = () => this.world.drawEyes(Number(id.slice(6)));
-    else if (id !== 'pen') b.onclick = () => this.world.use(id);
+    if (id.startsWith('handle:')) this.makeHandle(b, id.slice(7));
+    else if (id !== 'pen') b.onclick = () => this.world.use(id as HotspotId);
     this.box.append(b);
     return b;
   }
 
-  private dragLamp(b: HTMLButtonElement): void {
-    b.classList.add('lamp');
-    let grip: Pt | null = null;
+  private makeHandle(b: HTMLButtonElement, id: string): void {
+    const handle = (): Handle | undefined => this.world.handles().find((h) => h.id === id);
+    const draggable = handle()?.kind === 'drag';
+    b.classList.toggle('drag', draggable);
+    b.onclick = () => this.world.press(id);
+    if (!draggable) return;
+    let before: Pt | null = null;
     b.addEventListener('pointerdown', (e) => {
-      const [x, y] = this.toScene(e);
-      grip = [x - this.world.lamp.x, y - this.world.lampY];
+      before = this.toScene(e);
       b.setPointerCapture(e.pointerId);
     });
     b.addEventListener('pointermove', (e) => {
-      if (!grip) return;
-      const [x, y] = this.toScene(e);
-      const lowest = floorY(LAMP.minDepth);
-      this.world.moveLamp(x - grip[0], depthAtY(Math.min(lowest, y - grip[1])));
+      const h = handle();
+      if (!before || !h) return;
+      const now = this.toScene(e);
+      const [x, y] = [h.x + now[0] - before[0], h.y + now[1] - before[1]];
+      this.world.drag(id, x, y);
+      // When the handle meets its limit, the hand must come back to it first.
+      const moved = handle() ?? h;
+      const stays = moved.x === h.x && moved.y === h.y;
+      before = stays ? now : [before[0] + moved.x - h.x, before[1] + moved.y - h.y];
     });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.addEventListener(type, () => (grip = null));
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.addEventListener(type, () => (before = null));
   }
 
   private updateGlows(dt: number): void {

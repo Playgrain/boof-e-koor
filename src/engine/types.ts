@@ -1,7 +1,10 @@
+import type { puzzles } from '../puzzles';
 import type { Road } from '../puzzles/road';
 import type { TextKey } from '../text';
 
-export type SceneId = 'prologue' | 'uncle' | 'search' | 'guest';
+export type PuzzleName = keyof typeof puzzles;
+
+export type SceneId = 'prologue' | 'uncle' | 'search' | 'guest' | 'hearse' | 'jar';
 
 export type Flag =
   | 'drawn' // the three pen cases are finished
@@ -20,7 +23,10 @@ export type Flag =
   | 'lying'
   | 'cold' // he has touched her hand
   | 'eyesDrawn'
-  | 'morning';
+  | 'morning'
+  | 'arrived'
+  | 'buried'
+  | 'sameFace';
 
 export type Condition = Flag | `!${Flag}`;
 
@@ -29,15 +35,15 @@ export interface Story {
   flags: Partial<Record<Flag, boolean>>;
   /** Pen cases in the pile. */
   cases: number;
-  carrying: 'flask' | null;
+  carrying: 'flask' | 'suitcase' | 'jar' | null;
   road: Road;
 }
 
 export type ActorId = 'painter' | 'uncle' | 'girl';
 export type Pose = 'stand' | 'walk' | 'sit' | 'reach' | 'lie';
-export type PropId = 'table' | 'stool' | 'door' | 'shelf' | 'flask' | 'opening' | 'steps' | 'bed' | 'suitcase';
+export type PropId = 'table' | 'stool' | 'door' | 'shelf' | 'flask' | 'opening' | 'steps' | 'bed' | 'suitcase' | 'jar';
 export type StainId = 'steps';
-export type HotspotId = PropId | 'uncle' | 'wall' | 'girl' | 'tree0' | 'tree1' | 'tree2' | 'house';
+export type HotspotId = PropId | 'uncle' | 'wall' | 'girl' | 'tree0' | 'tree1' | 'tree2' | 'house' | 'stream' | 'cart';
 
 export interface Actor {
   x: number;
@@ -83,9 +89,9 @@ export interface Hotspot {
   if?: Condition[];
 }
 
-export type SoundName = 'knock' | 'door' | 'laugh' | 'join' | 'bolt' | 'paper' | 'latch' | 'blow' | 'match' | 'phraseA' | 'phraseB' | 'phraseC';
-export type AmbienceName = 'lamp' | 'wind' | 'water';
-export type View = 'room' | 'case' | 'opening' | 'eyes';
+export type SoundName = 'knock' | 'door' | 'laugh' | 'join' | 'bolt' | 'paper' | 'latch' | 'splash' | 'dig' | 'blow' | 'match' | 'phraseA' | 'phraseB' | 'phraseC';
+export type AmbienceName = 'lamp' | 'wind' | 'water' | 'cart';
+export type View = 'room' | 'case' | 'opening' | 'eyes' | 'ride' | 'wash' | 'jar' | 'smoke';
 
 export type Action =
   | { do: 'wait'; seconds: number }
@@ -111,7 +117,7 @@ export type Action =
   | { do: 'leave'; id: ActorId; x: number; seconds: number }
   /** One of the three trees, or none. */
   | { do: 'road'; tree: number | null }
-  | { do: 'eyes' }
+  | { do: 'puzzle'; name: PuzzleName }
   /** Steps that only happen under conditions, checked when they are reached. */
   | { do: 'when'; if: Condition[]; run: Action[] }
   | { do: 'goto'; scene: SceneId | 'title' };
@@ -134,7 +140,7 @@ export interface HintDef {
 
 export interface SceneDef {
   id: SceneId;
-  place: 'room' | 'road';
+  place: 'room' | 'road' | 'burial';
   /** State of the story when the chapter is opened directly. */
   start: Story;
   lamp: { x: number; depth: number };

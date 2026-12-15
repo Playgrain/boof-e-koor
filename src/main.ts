@@ -109,7 +109,7 @@ function toggleMenu(): void {
 function writtenHint(): Parameters<Ui['showMenu']>[0]['hint'] {
   if (world.idle < HINTS.writtenAfter) return null;
   if (world.trace) return 'hint.draw';
-  if (world.eyes) return 'hint.eyes';
+  if (world.puzzling && world.puzzle) return world.puzzle.hint;
   return world.hint()?.text ?? null;
 }
 
@@ -138,7 +138,7 @@ function frame(now: number): void {
   const speed = trace && trace.stroke === ink.stroke && dt > 0 ? Math.max(0, trace.progress - ink.progress) / dt : 0;
   ink = { stroke: trace?.stroke ?? -1, progress: trace?.progress ?? 0 };
   sound.scratch(paused ? 0 : speed);
-  sound.match(paused ? 0 : world.stains.steps.closeness);
+  sound.match(paused ? 0 : world.closeness);
   ui.showLine(paused ? null : world.line, dt);
   ui.update(dt);
   renderer.draw(world, {

@@ -1,3 +1,4 @@
+import type { AmbienceName } from '../engine/types';
 import { laughSamples, THROATS, type ThroatName } from './laugh';
 
 // Every sound is built here from noise and simple waves. The functions work on
@@ -84,6 +85,33 @@ export function blow(ctx: BaseAudioContext, out: AudioNode, at: number): void {
 
 export function match(ctx: BaseAudioContext, out: AudioNode, at: number): void {
   noise(ctx, at, 0.7).connect(filter(ctx, 'bandpass', 3200, 0.8)).connect(envelope(ctx, at, 0.03, 0.2, 0.5)).connect(out);
+}
+
+/** A spade, six times. The last one meets something that is not earth. */
+export function dig(ctx: BaseAudioContext, out: AudioNode, at: number): void {
+  for (let i = 0; i < 6; i++) {
+    const start = at + i * 0.95 + (i % 2) * 0.07;
+    noise(ctx, start, 0.4).connect(filter(ctx, 'bandpass', 780 - i * 60, 0.9)).connect(envelope(ctx, start, 0.03, 0.3, 0.2)).connect(out);
+    noise(ctx, start + 0.42, 0.5).connect(filter(ctx, 'lowpass', 420)).connect(envelope(ctx, start + 0.42, 0.04, 0.34, 0.26)).connect(out);
+  }
+  for (const [frequency, level] of [[1180, 0.12], [1975, 0.07], [2890, 0.03]]) {
+    const ring = ctx.createOscillator();
+    ring.frequency.value = frequency;
+    ring.connect(envelope(ctx, at + 5.72, 0.002, level, 0.75)).connect(out);
+    ring.start(at + 5.72);
+    ring.stop(at + 6.6);
+  }
+}
+
+/** Hands in cold water. */
+export function splash(ctx: BaseAudioContext, out: AudioNode, at: number): void {
+  for (let i = 0; i < 9; i++) {
+    const start = at + i * 0.07 + Math.random() * 0.05;
+    const drop = filter(ctx, 'bandpass', 600 + Math.random() * 900, 7);
+    drop.frequency.setValueAtTime(drop.frequency.value, start);
+    drop.frequency.linearRampToValueAtTime(drop.frequency.value * 1.6, start + 0.1);
+    noise(ctx, start, 0.2).connect(drop).connect(envelope(ctx, start, 0.01, 0.45, 0.12)).connect(out);
+  }
 }
 
 /** Two metal tongues and a lid. */
@@ -213,7 +241,7 @@ export function phrase(ctx: BaseAudioContext, out: AudioNode, at: number, name: 
 }
 
 /** Endless quiet beds. Returns the node to fade and a way to stop. */
-export function bed(ctx: BaseAudioContext, name: 'lamp' | 'wind' | 'water'): { out: GainNode; stop: () => void } {
+export function bed(ctx: BaseAudioContext, name: AmbienceName): { out: GainNode; stop: () => void } {
   const out = ctx.createGain();
   const now = ctx.currentTime;
   const source = noise(ctx, now);
@@ -244,6 +272,20 @@ export function bed(ctx: BaseAudioContext, name: 'lamp' | 'wind' | 'water'): { o
     level.gain.value = 0.34;
     sway(level.gain, 0.083, 0.17);
     source.connect(tube).connect(level).connect(out);
+  } else if (name === 'cart') {
+    // Wheels on gravel, with the slow limp of an old horse.
+    const gravel = filter(ctx, 'bandpass', 460, 0.8);
+    const roll = ctx.createGain();
+    roll.gain.value = 0.1;
+    sway(roll.gain, 1.35, 0.05);
+    sway(roll.gain, 0.9, 0.03);
+    source.connect(gravel).connect(roll).connect(out);
+    const creak = filter(ctx, 'bandpass', 1150, 24);
+    sway(creak.frequency, 0.45, 160);
+    const turn = ctx.createGain();
+    turn.gain.value = 0.04;
+    sway(turn.gain, 0.45, 0.04);
+    source.connect(creak).connect(turn).connect(out);
   } else {
     const stream = filter(ctx, 'bandpass', 780, 1.1);
     sway(stream.frequency, 0.7, 170);
