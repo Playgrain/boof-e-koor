@@ -1,4 +1,4 @@
-import { ambience, card, cases, fade, flag, goto, say, sound, trace, view, wait } from '../../engine/actions';
+import { ambience, card, cases, fade, flag, goto, prop, say, sound, trace, view, wait, when } from '../../engine/actions';
 import type { SceneDef } from '../../engine/types';
 import { LAMP_HOME, SEAT, newRoad, nobody, person, roomProps } from '../room';
 
@@ -16,7 +16,7 @@ export const prologue: SceneDef = {
   triggers: [
     {
       on: 'enter',
-      run: [card('card.prologue'), wait(0.6), ambience('lamp'), fade(0, 3.5), wait(1.2), say('prologue.work'), say('prologue.same')],
+      run: [card('card.prologue'), when(['again'], cases(2), prop('door', { open: 0.07 })), wait(0.6), ambience('lamp'), fade(0, 3.5), wait(1.2), say('prologue.work'), say('prologue.same')],
     },
     {
       on: 'use:table',

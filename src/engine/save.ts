@@ -14,10 +14,21 @@ export interface Settings {
   light: number;
   /** The player has set the light once. */
   lightSet: boolean;
+  /** 0 to 2, see TEXT_SIZES and TEXT_SPEEDS. */
+  size: number;
+  speed: number;
+  contrast: boolean;
+  /** Usable things are always lit a little. */
+  reveal: boolean;
 }
 
 export interface Saved {
+  /** Where "Continue" leads. */
   scene: SceneId | null;
+  /** The last chapter that has been reached in any playthrough. */
+  furthest: SceneId | null;
+  /** An ending has been seen. */
+  finished: boolean;
   settings: Partial<Settings>;
 }
 
@@ -37,7 +48,7 @@ const within = (v: unknown, lo: number, hi: number): v is number => typeof v ===
 
 /** Keeps only what makes sense. Anything else is as if it had never been saved. */
 export function parse(text: string | null): Saved {
-  const nothing: Saved = { scene: null, settings: {} };
+  const nothing: Saved = { scene: null, furthest: null, finished: false, settings: {} };
   if (!text) return nothing;
   let data: unknown;
   try {
@@ -51,11 +62,15 @@ export function parse(text: string | null): Saved {
   if (s.language === 'en' || s.language === 'fa') settings.language = s.language;
   if (within(s.volume, 0, 1)) settings.volume = s.volume;
   if (within(s.light, -1, 1)) settings.light = s.light;
-  for (const key of ['captions', 'calm', 'lightSet'] as const) {
+  for (const key of ['size', 'speed'] as const) if (s[key] === 0 || s[key] === 1 || s[key] === 2) settings[key] = s[key];
+  for (const key of ['captions', 'calm', 'lightSet', 'contrast', 'reveal'] as const) {
     const v = s[key];
     if (typeof v === 'boolean') settings[key] = v;
   }
-  return { scene: sceneOrder.find((id) => id === data.scene) ?? null, settings };
+  const known = (v: unknown): SceneId | null => sceneOrder.find((id) => id === v) ?? null;
+  const scene = known(data.scene);
+  // Saves from before the chapter list only know where the player was.
+  return { scene, furthest: known(data.furthest) ?? scene, finished: data.finished === true, settings };
 }
 
 export function load(store: Store | null): Saved {

@@ -27,7 +27,6 @@ export const fa: Record<TextKey, string> = {
 
   'card.prologue': 'قلمدان',
   'card.uncle': 'عمو',
-  'card.end': 'شب ادامه دارد.',
 
   'thing.table': 'قلمدان‌ها',
   'thing.door': 'در',
@@ -80,7 +79,6 @@ export const fa: Record<TextKey, string> = {
   'sound.laugh': 'خنده‌ای خشک، پشت دیوار',
   'sound.join': 'صدایی بم، توی دیوار',
   'sound.water': 'آب، خیلی نزدیک',
-  'sound.silence': 'هیچ',
 
   // Milestone 2
   'menu.settings': 'تنظیمات',
@@ -248,4 +246,20 @@ export const fa: Record<TextKey, string> = {
   'sound.laughOwn': 'خنده‌ای خشک. خندهٔ توست.',
   'sound.drop': 'چیز کوچکی روی زمین می‌افتد',
   'sound.owl': 'یک جغد، یک بار',
+
+  // Milestone 6
+  'title.chapters': 'فصل‌ها',
+  'title.credits': 'دست‌اندرکاران',
+  'menu.size': 'اندازهٔ نوشته',
+  'menu.size0': 'معمولی',
+  'menu.size1': 'بزرگ',
+  'menu.size2': 'خیلی بزرگ',
+  'menu.speed': 'سرعت نوشته',
+  'menu.speed0': 'آهسته',
+  'menu.speed1': 'معمولی',
+  'menu.speed2': 'یک‌باره',
+  'menu.contrast': 'تضاد بیشتر',
+  'menu.reveal': 'نمایش همیشگیِ چیزهای قابل استفاده',
+  'credits.fonts': 'قلم‌ها: EB Garamond و امیری، با پروانهٔ SIL Open Font License 1.1',
+  'credits.studio': 'یک بازی از Playgrain',
 };

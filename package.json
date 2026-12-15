@@ -12,6 +12,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
     "play": "node scripts/play.mjs",
+    "screens": "node scripts/screens.mjs",
     "check:build": "node scripts/check-build.mjs"
   },
   "devDependencies": {

@@ -31,6 +31,14 @@ describe('playthrough', () => {
     expect(p.said('prologue.same')).toBe(true);
   });
 
+  it('changes small things the second time, and can still be finished', () => {
+    const p = new Player();
+    p.world.again = true;
+    p.world.load(sceneOrder[0]);
+    for (const id of sceneOrder) plays[id](p);
+    expect(p.said('twins.uncle')).toBe(true);
+  });
+
   it('can start every chapter directly', () => {
     for (const id of sceneOrder) {
       const p = new Player();

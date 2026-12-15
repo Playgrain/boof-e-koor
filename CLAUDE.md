@@ -2,13 +2,14 @@
 
 A short, frightening 2D browser game by Playgrain, based on Sadegh Hedayat's novella. The full brief, with later decisions at its end, is `docs/DESIGN.md`. Read it before changing story, puzzles or mood, and update it when the design changes.
 
-Status: milestone 5 of 7 (the whole story, from the prologue to both endings). On 2026-12-16 the user asked to build the remaining milestones without stopping, with a commit and push after each.
+Status: milestone 6 of 7 (complete and polished). On 2026-12-16 the user asked to build the remaining milestones without stopping, with a commit and push after each.
 
 ## Commands
 
 - `npm run dev`: start the game. Backquote or F2 opens the development panel.
 - `npm run check`: types, linter, tests and production build. Must pass before a milestone is done.
-- `npm run play -- en mouse http://localhost:5173/`: real playthrough in Chrome with screenshots in `shots/` (`en` or `fa`, `mouse` or `keys`). Needs the dev server.
+- `npm run play -- en mouse http://localhost:5173/`: real playthrough in Chrome with screenshots in `shots/` (`en` or `fa`, `mouse`, `keys` or `touch`). Needs the dev server.
+- `npm run screens -- http://localhost:5173/`: opens every menu on a desktop and a phone in both languages and fails if something is cut off. Needs the dev server.
 - `npm run check:build`: serve `dist/` from a subfolder and test it on a phone-sized touch screen. Build first.
 
 Other Playgrain games may be running on nearby ports. Do not stop servers you did not start.
@@ -23,6 +24,7 @@ Other Playgrain games may be running on nearby ports. Do not stop servers you di
 - `src/audio/voices.ts`: every sound, made from noise and simple waves, on any audio context.
 - `src/input/`: usable things are real HTML buttons over the canvas, so Tab, Enter and touch work.
 - `src/ui/`: lines, captions, title, note, menu. `src/text/`: one file per language with the same keys.
+- `world.again`: true once an ending has been seen. Scenes test the flag `again` for the small changes of a second playthrough. Never comment on them in text.
 - `src/config.ts`: tolerances, timings, colors.
 - `src/dev/`: loaded only when `import.meta.env.DEV` is true.
 

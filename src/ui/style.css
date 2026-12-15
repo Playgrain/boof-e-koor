@@ -15,6 +15,7 @@
   --fog: #55525c;
   --paper: #e9e2d0;
   --u: 1px; /* one scene unit */
+  --text: 1;
 }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; background: var(--dark); color: var(--paper); overflow: hidden; }
@@ -52,7 +53,10 @@ button:focus, input:focus { outline: none; }
   transition: opacity 0.2s, transform 0.3s;
 }
 #spots button:focus-visible::after, #mark:focus-visible::after, #screen button:focus-visible::after { opacity: 1; transform: none; }
-#spots .text { font-size: max(17px, calc(var(--u) * 34)); }
+#spots .text { font-size: calc(var(--text) * max(17px, calc(var(--u) * 34))); }
+/* The same slight light as on the canvas, for the parts of a puzzle. */
+#spots .handle:not(.text)::before { content: ''; position: absolute; inset: -12%; background: radial-gradient(closest-side, rgb(233 226 208 / 0.2), transparent); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+#spots .handle:hover::before, #spots .handle:focus-visible::before, #spots.reveal .handle::before { opacity: 1; }
 #spots .drag { cursor: grab; }
 #spots .drag:active { cursor: grabbing; }
 
@@ -67,12 +71,12 @@ button:focus, input:focus { outline: none; }
   pointer-events: none;
 }
 #words.card { inset: 0; align-content: center; padding-block: 0; background: none; }
-#line { font-size: max(17px, calc(var(--u) * 33)); line-height: 1.45; text-wrap: balance; }
+#line { font-size: calc(var(--text) * max(17px, calc(var(--u) * 33))); line-height: 1.45; text-wrap: balance; }
 .card #line { font-size: max(24px, calc(var(--u) * 56)); }
 #line i { font-style: normal; opacity: 0; }
 #more { width: calc(var(--u) * 9); height: calc(var(--u) * 9); margin-top: calc(var(--u) * 9); border-radius: 50%; background: var(--paper); opacity: 0; }
 .ready #more { opacity: 0.65; transition: opacity 0.8s; }
-#caption { position: absolute; inset: calc(var(--u) * 34) 0 auto; text-align: center; font-size: max(14px, calc(var(--u) * 24)); color: var(--paper); text-shadow: 0 0 0.3em var(--dark), 0 0 0.6em var(--dark), 0 0 1em var(--dark); opacity: 0; transition: opacity 0.7s; pointer-events: none; }
+#caption { position: absolute; inset: calc(var(--u) * 34) 0 auto; text-align: center; font-size: calc(var(--text) * max(14px, calc(var(--u) * 24))); color: var(--paper); text-shadow: 0 0 0.3em var(--dark), 0 0 0.6em var(--dark), 0 0 1em var(--dark); opacity: 0; transition: opacity 0.7s; pointer-events: none; }
 #caption.on { opacity: 0.95; }
 [lang='fa'] #line, [lang='fa'] #screen { line-height: 1.75; }
 
@@ -80,16 +84,20 @@ button:focus, input:focus { outline: none; }
 #mark::before { content: ''; position: absolute; inset: 42%; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 calc(var(--u) * 3) rgb(11 10 16 / 0.5); }
 #mark:hover, #mark:focus-visible { opacity: 1; }
 
-#screen { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: calc(var(--u) * 18); text-align: center; font-size: max(16px, calc(var(--u) * 31)); line-height: 1.5; }
-#screen.note, #screen.menu { background: rgb(11 10 16 / 0.93); }
+#screen { position: absolute; inset: 0; display: grid; place-content: safe center center; justify-items: center; gap: calc(var(--u) * 18); text-align: center; font-size: max(16px, calc(var(--u) * 31)); line-height: 1.5; overflow-y: auto; touch-action: pan-y; }
+#screen.note, #screen.menu, #screen.credits { font-size: calc((1 + (var(--text) - 1) * 0.6) * max(16px, calc(var(--u) * 31))); }
+#screen.note, #screen.menu, #screen.chapters, #screen.credits { background: rgb(11 10 16 / 0.93); }
+#screen .list { display: grid; grid-template-columns: auto auto; justify-items: center; align-items: center; gap: calc(var(--u) * 12) 2.2em; }
+#screen.chapters .list { grid-template-columns: repeat(3, auto); gap: calc(var(--u) * 26) 2.4em; }
+#screen img { width: calc(var(--u) * 130); border-radius: 22%; }
 #screen.light { align-content: end; padding-bottom: calc(var(--u) * 50); }
 #screen.title { pointer-events: none; place-content: start center; padding-top: calc(var(--u) * 70); gap: 0; }
 #screen h1 { font-weight: 400; font-size: calc(var(--u) * 92); line-height: 1.3; }
 #screen .other { font-size: calc(var(--u) * 42); color: var(--paper); opacity: 0.7; }
-#screen .low { position: absolute; inset: auto 0 calc(var(--u) * 24); display: flex; justify-content: center; gap: calc(var(--u) * 70); }
+#screen .low { position: absolute; inset: auto 0 calc(var(--u) * 24); display: flex; justify-content: center; flex-wrap: wrap; gap: 0 calc(var(--u) * 54); }
 #screen p { max-width: 24em; }
 #screen .quiet { opacity: 0.7; font-size: 0.82em; }
-#screen .hint { min-height: 3em; }
+#screen .hint { margin-bottom: 0.4em; }
 #screen button { position: relative; pointer-events: auto; min-height: 44px; padding: 0 0.8em; opacity: 0.82; }
 #screen button:hover, #screen button:focus-visible { opacity: 1; }
 #screen label { display: flex; align-items: center; gap: 1em; opacity: 0.9; }
@@ -99,6 +107,11 @@ button:focus, input:focus { outline: none; }
 #screen input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -7px; border-radius: 50%; background: var(--paper); }
 #screen input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--paper); }
 #screen input:focus-visible { box-shadow: 0 2px 0 var(--paper); }
+
+/* Stronger contrast. The scene itself gets lighter middle tones in main.ts. Here, text on plain darkness. */
+.contrast #words:not(.card) { background: linear-gradient(transparent, var(--dark) 34%); }
+.contrast #screen button, .contrast #screen label, .contrast #screen .quiet, .contrast #screen .other, .contrast #mark, .contrast #caption.on { opacity: 1; }
+.contrast button:focus-visible::after { height: max(3px, calc(var(--u) * 5)); border-radius: 0; }
 
 #rotate { display: none; padding: 2em; text-align: center; font-size: 22px; }
 @media (orientation: portrait) and (pointer: coarse) {

@@ -58,4 +58,6 @@ export const HINTS = { owlAfter: 90, writtenAfter: 180 };
 export const LAUGH_BURSTS = [0, 0.17, 0.33, 0.5, 0.69, 0.92, 2.25, 2.62];
 export const LAUGH_SECONDS = 3.3;
 
-export const TEXT_SPEED = 38;
+/** Letters per second, and letter sizes, by setting. */
+export const TEXT_SPEEDS = [20, 38, Infinity];
+export const TEXT_SIZES = [1, 1.25, 1.5];

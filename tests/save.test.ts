@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SAVE_VERSION, load, parse, save, type Settings } from '../src/engine/save';
 import { sceneOrder } from '../src/scenes';
 
-const settings: Settings = { language: 'fa', volume: 0.3, captions: true, calm: false, light: -0.4, lightSet: true };
+const settings: Settings = { language: 'fa', volume: 0.3, captions: true, calm: false, light: -0.4, lightSet: true, size: 2, speed: 0, contrast: true, reveal: true };
 
 describe('saving', () => {
   it('remembers the chapter and the settings', () => {
@@ -12,6 +12,10 @@ describe('saving', () => {
       save(store, { ...parse(null), scene, settings });
       expect(load(store)).toMatchObject({ scene, settings });
     }
+  });
+
+  it('understands saves from before the chapter list', () => {
+    expect(parse(JSON.stringify({ version: SAVE_VERSION, scene: 'guest', settings: {} }))).toEqual({ scene: 'guest', furthest: 'guest', finished: false, settings: {} });
   });
 
   it('treats broken data as no data', () => {

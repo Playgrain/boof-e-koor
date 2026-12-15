@@ -341,3 +341,11 @@ Decisions made while building, newest milestone last. The brief above is otherwi
 - **The window question is settled: the open door.** The first room still has no window, as the game has insisted since chapter 1. He sees the old man leave through the door.
 - **Dawn has no chapter card**, because it is the same night. It is saved like a chapter.
 - Seven laughs are used: the picture, the ride, the grave, the street, the play, the other door and the mirror. The last two are his own.
+
+### Milestone 6
+
+- **Title:** "Continue" returns to the start of the last chapter. "Chapters" lists everything reached in any playthrough. After an ending there is nothing to continue, only "Begin" and "Chapters".
+- **Settings** now has text size, text speed, stronger contrast and always showing usable things. Stronger contrast opens the middle tones the same way as the darkness setting, so figures stay dark and the colors stay in the palette. It is on by default if the system asks for more contrast.
+- **Second playthrough:** nine pen cases instead of seven, the door stands slightly open in the prologue, there are already footprints on the road, and the nanny says "uncle" once. Nothing mentions it.
+- **One tap too many** after a line no longer makes the painter walk away. On the road it counted as a wrong choice.
+- **Removal pass:** two unused lines of text were deleted. No unused code was found.

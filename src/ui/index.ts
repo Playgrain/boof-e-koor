@@ -1,5 +1,5 @@
 import './style.css';
-import { TEXT_SPEED } from '../config';
+import { TEXT_SPEEDS } from '../config';
 import type { Settings } from '../engine/save';
 import { languages, type Language, type TextKey } from '../text';
 
@@ -18,7 +18,7 @@ export class Ui {
   private age = 0;
   private captionLeft = 0;
   /** Which full screen is open, if any. */
-  open: 'title' | 'note' | 'menu' | 'light' | null = null;
+  open: 'title' | 'note' | 'menu' | 'light' | 'chapters' | 'credits' | null = null;
   private rebuild: (() => void) | null = null;
   private openedAt = -999;
   private played = false;
@@ -63,7 +63,7 @@ export class Ui {
     }
     this.age += dt;
     const text = this.text(line.key);
-    const count = this.complete ? text.length : Math.floor(this.age * TEXT_SPEED);
+    const count = this.complete ? text.length : Math.floor(this.age * this.speed);
     if (line.card) {
       this.lineBox.textContent = text;
       this.lineBox.style.opacity = String(Math.min(1, this.age / 1.2));
@@ -78,8 +78,12 @@ export class Ui {
     this.words.classList.toggle('ready', this.complete);
   }
 
+  private get speed(): number {
+    return TEXT_SPEEDS[this.settings.speed];
+  }
+
   private get complete(): boolean {
-    return !!this.shown && this.age * TEXT_SPEED >= this.text(this.shown).length;
+    return !!this.shown && this.age * this.speed >= this.text(this.shown).length;
   }
 
   /** True when the line was already fully visible, so the story may go on. */
@@ -150,12 +154,13 @@ export class Ui {
     this.screen.replaceChildren();
   }
 
-  showTitle(act: { go: (() => void) | null; begin: () => void; settings: () => void }): void {
+  showTitle(act: { go: (() => void) | null; begin: () => void; chapters: (() => void) | null; settings: () => void }): void {
     this.show('title', () => {
       const low = this.element('div', 'low', '');
       if (act.go) low.append(this.button('title.continue', act.go));
       low.append(
         this.button('title.begin', act.begin),
+        ...(act.chapters ? [this.button('title.chapters', act.chapters)] : []),
         this.button('menu.settings', act.settings),
         this.button('title.language', () => this.switchLanguage(), this.otherLanguage),
       );
@@ -170,6 +175,30 @@ export class Ui {
       this.element('p', 'quiet', this.text('credits.based')),
       this.button('note.continue', go),
     ], 'note.continue');
+  }
+
+  showChapters(list: { key: TextKey; go: () => void }[], back: () => void): void {
+    this.show('chapters', () => {
+      const box = this.element('div', 'list', '');
+      box.append(...list.map((c) => this.button(c.key, c.go)));
+      return [box, this.button('menu.back', back)];
+    }, list[list.length - 1].key);
+  }
+
+  /** The bright colors of the icon appear here and nowhere else in the game. */
+  showCredits(back: () => void): void {
+    this.show('credits', () => {
+      const icon = document.createElement('img');
+      icon.src = `${import.meta.env.BASE_URL}icon.svg`;
+      icon.alt = '';
+      return [
+        this.element('p', '', this.text('credits.based')),
+        this.element('p', 'quiet', this.text('credits.fonts')),
+        icon,
+        this.element('p', '', this.text('credits.studio')),
+        this.button('menu.back', back),
+      ];
+    }, 'menu.back');
   }
 
   private slider(key: TextKey, name: 'volume' | 'light', min: number): HTMLElement {
@@ -198,18 +227,24 @@ export class Ui {
     ], 'light.slider');
   }
 
-  showMenu(options: { resume: () => void; leave: (() => void) | null; hint: TextKey | null; light: () => void }): void {
+  showMenu(options: { resume: () => void; leave: (() => void) | null; hint: TextKey | null; light: () => void; credits: (() => void) | null }): void {
     let hintShown = false;
     this.show('menu', () => {
       const { settings } = this;
-      const toggle = (key: 'menu.captions' | 'menu.motion', name: 'captions' | 'calm'): HTMLElement => {
-        const b = this.button(key, () => {
-          settings[name] = !settings[name];
-          this.changed();
-          this.rebuild?.();
-        });
+      const change = (act: () => void) => (): void => {
+        act();
+        this.changed();
+        this.rebuild?.();
+      };
+      const toggle = (key: TextKey, name: 'captions' | 'calm' | 'contrast' | 'reveal'): HTMLElement => {
+        const b = this.button(key, change(() => (settings[name] = !settings[name])));
         b.setAttribute('aria-pressed', String(settings[name]));
         b.textContent += ` · ${this.text(settings[name] ? 'menu.on' : 'menu.off')}`;
+        return b;
+      };
+      const steps = (key: TextKey, name: 'size' | 'speed', names: TextKey[]): HTMLElement => {
+        const b = this.button(key, change(() => (settings[name] = (settings[name] + 1) % names.length)));
+        b.textContent += ` · ${this.text(names[settings[name]])}`;
         return b;
       };
       const hint = !options.hint ? null : hintShown
@@ -218,14 +253,23 @@ export class Ui {
             hintShown = true;
             this.rebuild?.();
           });
+      const box = this.element('div', 'list', '');
+      box.append(
+        this.slider('menu.volume', 'volume', 0),
+        this.button('menu.light', options.light),
+        steps('menu.size', 'size', ['menu.size0', 'menu.size1', 'menu.size2']),
+        steps('menu.speed', 'speed', ['menu.speed0', 'menu.speed1', 'menu.speed2']),
+        toggle('menu.contrast', 'contrast'),
+        toggle('menu.motion', 'calm'),
+        toggle('menu.reveal', 'reveal'),
+        toggle('menu.captions', 'captions'),
+        this.button('menu.language', () => this.switchLanguage(), this.otherLanguage),
+        ...(options.credits ? [this.button('title.credits', options.credits)] : []),
+      );
       return [
         this.button(options.leave ? 'menu.resume' : 'menu.back', options.resume),
         hint,
-        this.slider('menu.volume', 'volume', 0),
-        this.button('menu.light', options.light),
-        toggle('menu.captions', 'captions'),
-        toggle('menu.motion', 'calm'),
-        this.button('menu.language', () => this.switchLanguage(), this.otherLanguage),
+        box,
         options.leave && this.button('menu.title', options.leave),
       ];
     }, options.leave ? 'menu.resume' : 'menu.back');

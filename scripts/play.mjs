@@ -1,5 +1,5 @@
 // Plays the finished chapters in a real browser with real input and saves screenshots.
-// Usage: npm run dev, then: node scripts/play.mjs [en|fa] [mouse|keys] [url] [first chapter] [speed]
+// Usage: npm run dev, then: node scripts/play.mjs [en|fa] [mouse|keys|touch] [url] [first chapter] [speed]
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
@@ -7,7 +7,32 @@ const [lang = 'en', mode = 'mouse', url = 'http://localhost:5173/', from = 'prol
 const dir = `shots/${lang}-${mode}`;
 mkdirSync(dir, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: lang === 'fa' ? 'fa-IR' : 'en-US' });
+const fingers = mode === 'touch';
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: lang === 'fa' ? 'fa-IR' : 'en-US', hasTouch: fingers, isMobile: fingers });
+/** One finger with the same methods as page.mouse. It sends touches only, so nothing can work by mouse alone. */
+const cdp = fingers ? await page.context().newCDPSession(page) : null;
+let [fx, fy, touching] = [0, 0, false];
+const touch = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: fx, y: fy }] });
+const finger = {
+  async move(x, y, { steps = 1 } = {}) {
+    const [x0, y0] = [fx, fy];
+    for (let i = 1; i <= steps; i++) {
+      [fx, fy] = [x0 + ((x - x0) * i) / steps, y0 + ((y - y0) * i) / steps];
+      if (touching) await touch('touchMove');
+    }
+  },
+  async down() {
+    touching = true;
+    await touch('touchStart');
+  },
+  async up() {
+    touching = false;
+    await touch('touchEnd');
+  },
+  click: (x, y) => page.touchscreen.tap(x, y),
+};
+const hand = fingers ? finger : page.mouse;
+const choose = (selector) => (fingers ? page.tap(selector) : page.click(selector));
 const problems = [];
 page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(m.text()));
 page.on('pageerror', (e) => problems.push(e.message));
@@ -29,14 +54,16 @@ async function until(done, what, seconds = 60) {
     if (s.line) {
       await wait(250);
       if (mode === 'keys') await page.keyboard.press('Space');
-      else await page.mouse.click(30, 300);
+      else await hand.click(30, 300);
       if (!seen.has(s.line)) {
         seen.add(s.line);
         await wait(80);
         await shot(s.line.replace('.', '-'));
       }
+      // Only if the first press did not already finish it.
+      if ((await state()).line !== s.line) continue;
       if (mode === 'keys') await page.keyboard.press('Space');
-      else await page.mouse.click(30, 300);
+      else await hand.click(30, 300);
     }
     await wait(100);
   }
@@ -47,7 +74,7 @@ const free = () => until((s) => s.free, 'waiting to be free');
 const ask = (path, name, ...args) => page.evaluate(async ([p, n, a]) => { const v = (await import(p))[n]; return typeof v === 'function' ? v(...a) : v; }, [path, name, args]);
 async function press(id) {
   if (mode === 'keys') await focus(id).then(() => page.keyboard.press('Enter'));
-  else await page.click(`#spots [data-id="${id}"]`);
+  else await choose(`#spots [data-id="${id}"]`);
 }
 /** Moves a handle near to a place, the last part slowly, as a hand would. */
 async function pull(id, goal, steps = 14) {
@@ -66,11 +93,11 @@ async function pull(id, goal, steps = 14) {
   }
   const k = 1280 / 1600;
   const h = await page.evaluate((n) => window.koor.world.handles().find((x) => x.id === n), id);
-  await page.mouse.move(h.x * k, h.y * k);
-  await page.mouse.down();
-  await page.mouse.move(goal.x * k, goal.y * k, { steps });
+  await hand.move(h.x * k, h.y * k);
+  await hand.down();
+  await hand.move(goal.x * k, goal.y * k, { steps });
   await wait(120);
-  await page.mouse.up();
+  await hand.up();
 }
 async function focus(id) {
   for (let i = 0; i < 30; i++) {
@@ -102,14 +129,14 @@ const chapters = {
           await page.waitForFunction((s) => !window.koor.world.trace || window.koor.world.trace.stroke >= s, stroke);
           const points = await page.evaluate(async ([s, r]) => (await import('/src/scenes/picture.ts')).strokeTrack(s, r).points, [stroke, round]);
           const at = ([x, y]) => [box.x + (x * box.width) / 1600, box.y + (y * box.height) / 900];
-          await page.mouse.move(...at(points[0]));
-          await page.mouse.down();
+          await hand.move(...at(points[0]));
+          await hand.down();
           for (let i = 0; i < points.length; i += 3) {
-            await page.mouse.move(...at(points[i]), { steps: 2 });
+            await hand.move(...at(points[i]), { steps: 2 });
             if (round === 0 && i >= points.length * 0.5 && i < points.length * 0.5 + 3) await shot(`stroke-${stroke}`);
           }
-          await page.mouse.move(...at(points.at(-1)), { steps: 2 });
-          await page.mouse.up();
+          await hand.move(...at(points.at(-1)), { steps: 2 });
+          await hand.up();
         }
       }
       await wait(500);
@@ -147,12 +174,12 @@ const chapters = {
     } else {
       const b = await page.locator('#spots [data-id="handle:lamp"]').boundingBox();
       const [x, y, k] = [b.x + b.width / 2, b.y + b.height / 2, 1280 / 1600];
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x - 200 * k, y, { steps: 10 });
+      await hand.move(x, y);
+      await hand.down();
+      await hand.move(x - 200 * k, y, { steps: 10 });
       await wait(200);
       await shot('lamp-left');
-      await page.mouse.move(x + 110 * k, y - 15 * k, { steps: 20 });
+      await hand.move(x + 110 * k, y - 15 * k, { steps: 20 });
       await wait(300);
       await shot('lamp-near');
       const goal = await page.evaluate(async () => {
@@ -161,9 +188,9 @@ const chapters = {
         const g = solveLamp(w.props.stool, w.scene.stains[0]);
         return [g.x - w.lamp.x, floorY(g.depth) - w.lampY];
       });
-      await page.mouse.move(x + (110 + goal[0]) * k, y + (-15 + goal[1]) * k, { steps: 8 });
+      await hand.move(x + (110 + goal[0]) * k, y + (-15 + goal[1]) * k, { steps: 8 });
       await wait(700);
-      await page.mouse.up();
+      await hand.up();
     }
     await page.waitForFunction(() => window.koor.world.stains.steps.joined > 0.5, undefined, { timeout: 8000 });
     await shot('joining');
@@ -188,7 +215,7 @@ const chapters = {
     await use('flask');
     await until((s) => s.flags.hasFlask && s.free, 'flask');
     if (mode === 'keys') await page.keyboard.press('KeyA');
-    else await page.mouse.click(400, 600);
+    else await hand.click(400, 600);
     await until((s) => s.flags.uncleGone, 'down');
     await wait(300);
     await shot('shadow-stays');
@@ -400,7 +427,7 @@ try {
   await page.waitForFunction(() => window.koor?.ui.open === 'title');
   await wait(900);
   await shot('title');
-  const press = (key) => (mode === 'keys' ? page.keyboard.press('Enter') : page.click(`[data-key="${key}"]`));
+  const press = (key) => (mode === 'keys' ? page.keyboard.press('Enter') : choose(`[data-key="${key}"]`));
   await press('title.begin');
   await wait(300);
   await shot('light');

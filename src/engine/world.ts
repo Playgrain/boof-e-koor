@@ -32,6 +32,8 @@ export class World {
   scene!: SceneDef;
   story!: Story;
   time = 0;
+  /** The story has been played to an end before. A few small things are different. */
+  again = false;
   actors!: Record<ActorId, Actor>;
   props!: Record<PropId, Prop>;
   lamp = { x: 0, depth: 0, lit: 1 };
@@ -63,6 +65,7 @@ export class World {
   load(id: SceneId, story?: Story): void {
     this.scene = scenes[id];
     this.story = structuredClone(story ?? this.scene.start);
+    if (this.again) this.story.flags.again = true;
     this.actors = structuredClone(this.scene.actors);
     this.props = structuredClone(this.scene.props);
     this.lamp = { ...this.scene.lamp, lit: 1 };

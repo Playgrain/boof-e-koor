@@ -25,7 +25,6 @@ export const en = {
 
   'card.prologue': 'The Pen Case',
   'card.uncle': 'The Uncle',
-  'card.end': 'The night goes on.',
 
   'thing.table': 'The pen cases',
   'thing.door': 'The door',
@@ -78,7 +77,6 @@ export const en = {
   'sound.laugh': 'a dry laugh, behind the wall',
   'sound.join': 'a low sound, inside the wall',
   'sound.water': 'water, very near',
-  'sound.silence': 'nothing',
 
   // Milestone 2
   'menu.settings': 'Settings',
@@ -246,6 +244,22 @@ export const en = {
   'sound.laughOwn': 'a dry laugh. It is yours.',
   'sound.drop': 'something small falls on the floor',
   'sound.owl': 'an owl, once',
+
+  // Milestone 6
+  'title.chapters': 'Chapters',
+  'title.credits': 'Credits',
+  'menu.size': 'Text size',
+  'menu.size0': 'normal',
+  'menu.size1': 'large',
+  'menu.size2': 'very large',
+  'menu.speed': 'Text speed',
+  'menu.speed0': 'slow',
+  'menu.speed1': 'normal',
+  'menu.speed2': 'at once',
+  'menu.contrast': 'Stronger contrast',
+  'menu.reveal': 'Always show usable things',
+  'credits.fonts': 'Fonts: EB Garamond and Amiri, under the SIL Open Font License 1.1',
+  'credits.studio': 'A Playgrain game',
 };
 
 export type TextKey = keyof typeof en;

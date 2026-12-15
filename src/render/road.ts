@@ -93,7 +93,7 @@ export function drawRoad(g: Ctx, world: World, calm: boolean): void {
     drawHouse(g);
   }
 
-  footprints(g, Math.min(5, road.walks));
+  footprints(g, Math.min(5, road.walks + (story.flags.again ? 2 : 0)));
 
   const { painter, girl } = actors;
   const y = floorY(painter.depth) + 14;

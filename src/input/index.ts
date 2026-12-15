@@ -23,6 +23,7 @@ export class Input {
   private readonly touches = new Set<number>();
   private drawing = false;
   private held = 0;
+  private lineAt = -999;
   private lastFocus: SpotId | null = null;
 
   constructor(private readonly world: World, private readonly ui: Ui, private readonly toggleMenu: () => void) {
@@ -64,6 +65,8 @@ export class Input {
     (document.activeElement as HTMLElement | null)?.blur();
     this.lastFocus = null;
     if (this.world.line) this.continue();
+    // One tap too many after a line is not a wish to walk away.
+    else if (performance.now() - this.lineAt < 400) return;
     else if (this.world.puzzling) this.world.touch(...this.pointer);
     else if (this.world.trace) {
       this.drawing = true;
@@ -146,6 +149,7 @@ export class Input {
   update(dt: number): void {
     const { world, keys } = this;
     const paused = this.ui.open !== null;
+    if (world.line) this.lineAt = performance.now();
     if (!paused) {
       if (this.direction() !== 0) world.steer(this.direction());
       const handle = this.focusedHandle;
@@ -162,6 +166,7 @@ export class Input {
     }
     this.placeButtons(paused);
     this.updateGlows(dt);
+    this.box.classList.toggle('reveal', this.reveal || this.ui.settings.reveal);
   }
 
   private placeButtons(paused: boolean): void {
@@ -215,6 +220,7 @@ export class Input {
   private makeHandle(b: HTMLButtonElement, id: string): void {
     const handle = (): Handle | undefined => this.world.handles().find((h) => h.id === id);
     const draggable = handle()?.kind === 'drag';
+    b.classList.add('handle');
     b.classList.toggle('drag', draggable);
     b.classList.toggle('text', !!handle()?.text);
     b.onclick = () => this.world.press(id);
@@ -243,7 +249,7 @@ export class Input {
       const focused = document.activeElement === this.buttons.get(h.id);
       const [px, py] = this.pointer ?? [-999, -999];
       const away = Math.max(Math.abs(px - h.x) - h.w / 2, Math.abs(py - h.y) - h.h / 2, 0);
-      const goal = this.ui.open ? 0 : this.reveal || focused ? 1 : Math.max(0, 1 - away / 70) * 0.75;
+      const goal = this.ui.open ? 0 : this.ui.settings.reveal ? 2 : this.reveal || focused ? 1.4 : Math.max(0, 1 - away / 70) * 0.75;
       const now = this.glows.get(h.id) ?? 0;
       this.glows.set(h.id, now + (goal - now) * Math.min(1, dt * 6));
     }
