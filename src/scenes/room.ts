@@ -18,6 +18,8 @@ export const roomProps = (): Record<PropId, Prop> => ({
   flask: { x: 1385, depth: 10, ...still },
   opening: { ...OPENING, depth: 10, ...still, shown: 0 },
   steps: { x: STEPS.x, depth: 10, ...still, shown: 0 },
+  bed: { x: 1130, depth: 6.2, ...still, shown: 0 },
+  suitcase: { x: 315, depth: 6.6, ...still, shown: 0 },
 });
 
 export const person = (x: number, set: Partial<Actor> = {}): Actor => ({
@@ -25,3 +27,5 @@ export const person = (x: number, set: Partial<Actor> = {}): Actor => ({
 });
 
 export const nobody = (): Actor => person(0, { visible: false, shadow: 0 });
+
+export const newRoad = { loop: 0, walks: 0 };

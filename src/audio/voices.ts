@@ -1,4 +1,4 @@
-import { LAUGH_BURSTS } from '../config';
+import { laughSamples, THROATS, type ThroatName } from './laugh';
 
 // Every sound is built here from noise and simple waves. The functions work on
 // any audio context, so a test can also render them without a speaker.
@@ -58,65 +58,45 @@ export function makeRoom(ctx: BaseAudioContext, seconds = 1.3): ConvolverNode {
   return room;
 }
 
-/**
- * The laugh. Short puffs of breath pushed through a throat that is too narrow,
- * with a rough low tone below. The spaces between them are slightly wrong.
- */
-export function laugh(ctx: BaseAudioContext, out: AudioNode, at: number): void {
-  const throat = ctx.createGain();
-  throat.gain.value = 3.6;
-  for (const [frequency, q, level] of [[410, 6, 1], [930, 8, 0.75], [1720, 9, 0.3]]) {
-    const formant = filter(ctx, 'bandpass', frequency, q);
-    formant.frequency.setValueAtTime(frequency * 1.06, at);
-    formant.frequency.linearRampToValueAtTime(frequency * 0.84, at + 1.7);
-    const g = ctx.createGain();
-    g.gain.value = level;
-    throat.connect(formant).connect(g).connect(out);
-  }
-  // A short echo of itself makes it hollow, like a jar.
-  const echo = ctx.createDelay(0.1);
-  echo.delayTime.value = 0.0134;
-  const back = ctx.createGain();
-  back.gain.value = 0.55;
-  throat.connect(echo);
-  echo.connect(back).connect(echo);
-  const hollow = ctx.createGain();
-  hollow.gain.value = 0.16;
-  echo.connect(filter(ctx, 'lowpass', 1300)).connect(hollow).connect(out);
-  // Cut the loop afterwards, so that nothing keeps running.
-  back.gain.setValueAtTime(0.55, at + 2.2);
-  back.gain.linearRampToValueAtTime(0, at + 2.4);
+/** It begins on the other side of the wall. The last two breaths do not. */
+export function laugh(ctx: BaseAudioContext, out: AudioNode, at: number, throat: ThroatName = 'near'): void {
+  const samples = laughSamples(ctx.sampleRate, THROATS[throat]);
+  const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+  buffer.getChannelData(0).set(samples);
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  const wall = filter(ctx, 'lowpass', 2100, 0.4);
+  wall.frequency.setValueAtTime(2100, at);
+  wall.frequency.setValueAtTime(2100, at + 1.9);
+  wall.frequency.linearRampToValueAtTime(6500, at + 2.15);
+  const side = ctx.createStereoPanner();
+  side.pan.setValueAtTime(0.1, at);
+  side.pan.setValueAtTime(0.1, at + 1.9);
+  side.pan.linearRampToValueAtTime(-0.75, at + 2.15);
+  source.connect(wall).connect(side).connect(out);
+  source.start(at);
+}
 
-  LAUGH_BURSTS.forEach((offset, i) => {
+/** He blows the lamp out. */
+export function blow(ctx: BaseAudioContext, out: AudioNode, at: number): void {
+  noise(ctx, at, 0.5).connect(filter(ctx, 'lowpass', 900)).connect(envelope(ctx, at, 0.05, 0.3, 0.28)).connect(out);
+}
+
+export function match(ctx: BaseAudioContext, out: AudioNode, at: number): void {
+  noise(ctx, at, 0.7).connect(filter(ctx, 'bandpass', 3200, 0.8)).connect(envelope(ctx, at, 0.03, 0.2, 0.5)).connect(out);
+}
+
+/** Two metal tongues and a lid. */
+export function latch(ctx: BaseAudioContext, out: AudioNode, at: number): void {
+  for (const [offset, frequency] of [[0, 1500], [0.62, 1380]]) {
     const start = at + offset;
-    const last = i === LAUGH_BURSTS.length - 1;
-    const level = [0.55, 0.85, 1, 0.8, 0.6, 0.42][i];
-    const decay = last ? 0.42 : 0.1 + i * 0.012;
-
-    const breath = envelope(ctx, start, 0.012, 0.75 * level, decay);
-    noise(ctx, start, decay + 0.1).connect(breath).connect(throat);
-
-    const voice = ctx.createOscillator();
-    voice.type = 'sawtooth';
-    const pitch = [104, 112, 106, 97, 88, 74][i];
-    voice.frequency.setValueAtTime(pitch * 1.12, start);
-    voice.frequency.exponentialRampToValueAtTime(pitch * 0.78, start + decay);
-    // The rasp: the tone is broken many times a second.
-    const rasp = ctx.createOscillator();
-    rasp.type = 'square';
-    rasp.frequency.value = 31 + i * 1.7;
-    const depth = ctx.createGain();
-    depth.gain.value = 0.5;
-    const broken = ctx.createGain();
-    broken.gain.value = 0.5;
-    rasp.connect(depth).connect(broken.gain);
-    const body = envelope(ctx, start, 0.016, 0.5 * level, decay * 0.85);
-    voice.connect(broken).connect(body).connect(throat);
-    for (const o of [voice, rasp]) {
-      o.start(start);
-      o.stop(start + decay + 0.1);
-    }
-  });
+    noise(ctx, start, 0.1).connect(filter(ctx, 'bandpass', frequency, 9)).connect(envelope(ctx, start, 0.001, 2.2, 0.07)).connect(out);
+    const thud = ctx.createOscillator();
+    thud.frequency.value = 92;
+    thud.connect(envelope(ctx, start, 0.004, 0.4, 0.16)).connect(out);
+    thud.start(start);
+    thud.stop(start + 0.3);
+  }
 }
 
 /** Knuckles on thick wood. */

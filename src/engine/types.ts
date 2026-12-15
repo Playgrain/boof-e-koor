@@ -1,6 +1,7 @@
+import type { Road } from '../puzzles/road';
 import type { TextKey } from '../text';
 
-export type SceneId = 'prologue' | 'uncle';
+export type SceneId = 'prologue' | 'uncle' | 'search' | 'guest';
 
 export type Flag =
   | 'drawn' // the three pen cases are finished
@@ -13,7 +14,13 @@ export type Flag =
   | 'sawWall'
   | 'hasFlask'
   | 'uncleGone'
-  | 'done';
+  | 'done'
+  | 'firstWalk' | 'secondWalk' | 'sameTree' | 'feet' // what he has noticed on the road
+  | 'roadDone' // the house has appeared
+  | 'lying'
+  | 'cold' // he has touched her hand
+  | 'eyesDrawn'
+  | 'morning';
 
 export type Condition = Flag | `!${Flag}`;
 
@@ -23,13 +30,14 @@ export interface Story {
   /** Pen cases in the pile. */
   cases: number;
   carrying: 'flask' | null;
+  road: Road;
 }
 
-export type ActorId = 'painter' | 'uncle';
-export type Pose = 'stand' | 'walk' | 'sit' | 'reach';
-export type PropId = 'table' | 'stool' | 'door' | 'shelf' | 'flask' | 'opening' | 'steps';
+export type ActorId = 'painter' | 'uncle' | 'girl';
+export type Pose = 'stand' | 'walk' | 'sit' | 'reach' | 'lie';
+export type PropId = 'table' | 'stool' | 'door' | 'shelf' | 'flask' | 'opening' | 'steps' | 'bed' | 'suitcase';
 export type StainId = 'steps';
-export type HotspotId = PropId | 'uncle' | 'wall';
+export type HotspotId = PropId | 'uncle' | 'wall' | 'girl' | 'tree0' | 'tree1' | 'tree2' | 'house';
 
 export interface Actor {
   x: number;
@@ -75,9 +83,9 @@ export interface Hotspot {
   if?: Condition[];
 }
 
-export type SoundName = 'knock' | 'door' | 'laugh' | 'join' | 'bolt' | 'paper' | 'phraseA' | 'phraseB' | 'phraseC';
+export type SoundName = 'knock' | 'door' | 'laugh' | 'join' | 'bolt' | 'paper' | 'latch' | 'blow' | 'match' | 'phraseA' | 'phraseB' | 'phraseC';
 export type AmbienceName = 'lamp' | 'wind' | 'water';
-export type View = 'room' | 'case' | 'opening';
+export type View = 'room' | 'case' | 'opening' | 'eyes';
 
 export type Action =
   | { do: 'wait'; seconds: number }
@@ -97,13 +105,22 @@ export type Action =
   | { do: 'cases'; add: number }
   | { do: 'carry'; what: Story['carrying'] }
   | { do: 'picture'; beat: PictureBeat }
+  /** A draft: the flame is pushed toward the stool and comes back. */
+  | { do: 'draft'; dx: number; depth: number; seconds: number }
+  /** Walks away while the picture fades. */
+  | { do: 'leave'; id: ActorId; x: number; seconds: number }
+  /** One of the three trees, or none. */
+  | { do: 'road'; tree: number | null }
+  | { do: 'eyes' }
+  /** Steps that only happen under conditions, checked when they are reached. */
+  | { do: 'when'; if: Condition[]; run: Action[] }
   | { do: 'goto'; scene: SceneId | 'title' };
 
 /** What happens inside the living picture. */
-export type PictureBeat = 'still' | 'offer' | 'look' | 'laugh';
+export type PictureBeat = 'still' | 'offer' | 'look' | 'stop' | 'laugh';
 
 export type Trigger = {
-  on: 'enter' | 'ground' | `use:${HotspotId}` | `match:${StainId}`;
+  on: 'enter' | 'ground' | 'edge' | `use:${HotspotId}` | `match:${StainId}`;
   if?: Condition[];
   run: Action[];
 };
@@ -111,12 +128,13 @@ export type Trigger = {
 export interface HintDef {
   if: Condition[];
   text: TextKey;
-  /** Where the owl looks. */
-  x: number;
+  /** Where the owl looks. On the road this is the right tree. */
+  x: number | 'tree';
 }
 
 export interface SceneDef {
   id: SceneId;
+  place: 'room' | 'road';
   /** State of the story when the chapter is opened directly. */
   start: Story;
   lamp: { x: number; depth: number };

@@ -3,7 +3,7 @@ import { box, ellipse, outline, type Knot, type Pt, type Shape } from './geometr
 
 // All figures face right, stand on y = 0 and are drawn in scene units.
 
-const PAINTER: Record<Pose | 'walk2', Shape> = {
+const PAINTER: Record<Exclude<Pose, 'lie'> | 'walk2', Shape> = {
   stand: [
     outline([[-20, 0, 1], [-23, -50], [-26, -100], [-25, -138], [-16, -156], [-7, -163], [5, -164], [15, -152], [20, -128], [20, -80], [23, -35], [25, 0, 1]], 3),
     outline([[-6, -158], [-7, -172], [8, -172], [9, -156]], 4),
@@ -77,10 +77,12 @@ const OLD_MAN: Record<'stand' | 'walk' | 'walk2' | 'sit' | 'laugh', Shape> = {
     ...turban(30, -92, 50),
     beard(30, -92, 52),
   ],
+  // He has turned around. A dark face, seen from the front.
   laugh: [
-    outline([[-44, 0, 1], [-49, -22], [-46, -54], [-35, -84], [-14, -103], [6, -104], [20, -90], [27, -68], [44, -60], [50, -40], [44, -16], [52, 0, 1]], 53),
-    ...turban(25, -106, 54),
-    beard(28, -107, 56),
+    outline([[-50, 0, 1], [-53, -24], [-50, -54], [-38, -80], [-20, -92], [2, -95], [24, -90], [42, -76], [52, -50], [54, -22], [52, 0, 1]], 53),
+    ellipse(3, -106, 14, 17, 54),
+    outline([[-19, -112], [-17, -126], [3, -133], [23, -126], [25, -112], [12, -108], [-6, -108]], 55),
+    outline([[-9, -98], [15, -98], [11, -82], [3, -72, 1], [-5, -82]], 56),
   ],
 };
 
@@ -124,18 +126,33 @@ export function owl(height: number, turn = 0): Shape {
   return shape;
 }
 
-export const POSE_HEIGHT: Record<Pose, number> = { stand: 200, walk: 200, reach: 200, sit: 142 };
+export const POSE_HEIGHT: Record<Pose, number> = { stand: 200, walk: 200, reach: 200, sit: 142, lie: 60 };
 
 export function painterShape(pose: Pose, second: boolean): Shape {
-  return pose === 'walk' && second ? PAINTER.walk2 : PAINTER[pose];
+  return pose === 'walk' && second ? PAINTER.walk2 : PAINTER[pose === 'lie' ? 'sit' : pose];
 }
 
 export function oldManShape(pose: Pose | 'laugh', second = false): Shape {
   if (pose === 'walk') return second ? OLD_MAN.walk2 : OLD_MAN.walk;
-  return OLD_MAN[pose === 'reach' ? 'stand' : pose];
+  return OLD_MAN[pose === 'reach' ? 'stand' : pose === 'lie' ? 'sit' : pose];
 }
 
 export const girlShape = (): Shape => GIRL;
+
+// In the house she keeps her hands to herself. She does not seem to take steps.
+const GIRL_STAND: Shape = [...GIRL.slice(0, 4), outline([[-11, -136], [-17, -112], [-18, -88], [-12, -80], [-6, -90], [-5, -120]], 66)];
+const GIRL_SIT: Shape = [
+  outline([[-44, 0, 1], [-42, -18], [-36, -48], [-22, -56], [-8, -50], [-9, -72], [-5, -96], [4, -100], [13, -90], [18, -60], [24, -28], [30, 0, 1]], 67),
+  outline([[-5, -94], [-5, -110], [7, -110], [7, -94]], 68),
+  ellipse(-4, -117, 11, 14, 69),
+  outline([[-9, -131], [2, -136], [12, -127], [17, -104], [23, -62], [25, -34, 1], [14, -50], [7, -84], [3, -112]], 70),
+];
+const GIRL_LIE: Shape = [
+  outline([[-112, 0, 1], [-112, -12], [-98, -20], [-50, -24], [-8, -29], [38, -34], [66, -33], [78, -22], [82, 0, 1]], 74),
+  ellipse(92, -21, 14, 11, 75),
+  outline([[84, -30], [100, -33], [110, -24], [113, -8], [116, 10], [114, 34, 1], [107, 16], [102, 0], [90, -4]], 76),
+];
+export const guestShape = (pose: Pose): Shape => (pose === 'sit' ? GIRL_SIT : pose === 'lie' ? GIRL_LIE : GIRL_STAND);
 
 // Things
 
@@ -158,7 +175,20 @@ const lampBody: Shape = [
   outline([[-15, 0, 1], [-13, -5], [-5, -8], [-6, -13], [-17, -18], [-19, -25], [-10, -32], [-5, -35, 1], [5, -35, 1], [10, -32], [19, -25], [17, -18], [6, -13], [5, -8], [13, -5], [15, 0, 1]], 86, 0.4),
 ];
 
-export const things = { table, stool, flask, lampBody };
+const bed: Shape = [
+  box(-138, -42, 276, 13, 87),
+  box(-130, -30, 11, 30, 88),
+  box(119, -30, 11, 30, 89),
+  outline([[74, -41], [76, -52], [98, -56], [124, -52], [128, -41]], 91),
+];
+
+/** Closed. */
+const suitcase: Shape = [
+  outline([[-54, 0, 1], [-56, -4], [-56, -58], [-52, -63], [52, -63], [56, -58], [56, -4], [54, 0, 1]], 92, 0.5),
+  outline([[-15, -62, 1], [-13, -73], [13, -73], [15, -62, 1], [10, -62, 1], [9, -68], [-9, -68], [-10, -62, 1]], 93, 0.3),
+];
+
+export const things = { bed, suitcase, table, stool, flask, lampBody };
 
 /** One pen case lying in the pile. */
 export function penCase(i: number): Shape {

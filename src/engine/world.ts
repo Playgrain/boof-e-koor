@@ -3,6 +3,8 @@ import { measureFit } from '../light/matching';
 import { floorY, project, solveLamp, type LightPoint } from '../light/projection';
 import { STROKES, strokeTrack } from '../scenes/picture';
 import { scenes } from '../scenes';
+import { drawStroke, newEyes, passTime, switchLamp, ROUNDS, ANSWERS, type Eyes } from '../puzzles/eyes';
+import { LOOPS, TREES, take, wrongShadow } from '../puzzles/road';
 import { traceTo } from '../puzzles/trace';
 import type { Pt } from '../shapes/geometry';
 import type { TextKey } from '../text';
@@ -38,7 +40,8 @@ export class World {
   fade = 1;
   line: { key: TextKey; card: boolean } | null = null;
   trace: { round: number; runsOnAfter: number; stroke: number; progress: number; runningOn: boolean } | null = null;
-  picture: { beat: PictureBeat; since: number } = { beat: 'still', since: 0 };
+  eyes: Eyes | null = null;
+  picture: { beat: PictureBeat; since: number; flow: number } = { beat: 'still', since: 0, flow: 0 };
   /** Seconds since the story last moved. */
   idle = 0;
 
@@ -64,7 +67,8 @@ export class World {
     this.fade = 1;
     this.line = null;
     this.trace = null;
-    this.picture = { beat: 'still', since: 0 };
+    this.eyes = null;
+    this.picture = { beat: 'still', since: 0, flow: 0 };
     this.walkTarget = null;
     this.jump = null;
     this.settling = null;
@@ -111,8 +115,9 @@ export class World {
     const hint = this.hint();
     if (!hint || this.idle < HINTS.owlAfter) return 0;
     const t = ease(clamp((this.idle - HINTS.owlAfter) / 3, 0, 1));
-    const painter = this.actors.painter;
-    return Math.sign(hint.x - project(this.lamp, painter).x) * t;
+    const { painter } = this.actors;
+    if (hint.x === 'tree') return Math.sign(TREES[wrongShadow(this.story.road)] - painter.x) * t;
+    return Math.sign(hint.x - (this.scene.place === 'road' ? painter.x : project(this.lamp, painter).x)) * t;
   }
 
   // What the player can do
@@ -160,6 +165,23 @@ export class World {
     this.setInk(traceTo(strokeTrack(this.trace.stroke, this.trace.round), this.trace.progress, hand));
   }
 
+  /** Puts the lamp out or lights it, while he draws her eyes. */
+  switchLamp(): void {
+    if (!this.eyes || this.eyes.round >= ROUNDS) return;
+    this.eyes = switchLamp(this.eyes);
+    this.emit({ type: 'sound', name: this.eyes.lit ? 'match' : 'blow' });
+  }
+
+  drawEyes(choice: number): void {
+    if (!this.eyes) return;
+    const { round } = this.eyes;
+    this.eyes = drawStroke(this.eyes, choice);
+    if (this.eyes.round > round) {
+      this.idle = 0;
+      this.emit({ type: 'sound', name: 'paper' });
+    }
+  }
+
   holdPen(on: boolean): void {
     this.holding = on;
   }
@@ -167,6 +189,10 @@ export class World {
   /** Development and tests: finish whatever puzzle is open. */
   solve(): void {
     if (this.trace) this.trace = { ...this.trace, stroke: STROKES.length };
+    if (this.eyes) {
+      this.eyes = { ...this.eyes, lit: true, seen: true, wrong: null };
+      this.drawEyes(ANSWERS[this.eyes.round]);
+    }
     const stain = this.openStain();
     if (stain && this.lampMovable) Object.assign(this.lamp, solveLamp(this.props[stain.prop], stain));
   }
@@ -176,7 +202,9 @@ export class World {
   update(dt: number): void {
     this.time += dt;
     this.picture.since += dt;
-    if (this.free || this.trace) this.idle += dt;
+    // Time inside the picture stands still before he laughs.
+    if (this.picture.beat !== 'stop' && this.picture.beat !== 'laugh') this.picture.flow += dt;
+    if (this.free || this.trace || this.eyes) this.idle += dt;
     this.updateJump(dt);
     this.updateWalk(dt);
     this.updateStain(dt);
@@ -227,6 +255,7 @@ export class World {
     if (this.step(painter, target.x, WALK.speed * dt)) {
       this.walkTarget = null;
       if (target.then) this.arrive(target.then);
+      else if (painter.x <= WALK.minX || painter.x >= WALK.maxX) this.fire('edge');
     }
   }
 
@@ -265,6 +294,11 @@ export class World {
       return;
     }
     const stain = this.openStain();
+    if (stain && this.queue[0]?.do === 'draft') {
+      // The wall answers the draft, so the player sees what the lamp can do.
+      this.stains[stain.id].closeness = measureFit(project(this.lamp, this.props[stain.prop]), stain).closeness;
+      return;
+    }
     if (!stain || !this.lampMovable) {
       for (const s of Object.values(this.stains)) s.closeness = 0;
       this.resting = 0;
@@ -330,7 +364,7 @@ export class World {
         this.story.carrying = action.what;
         break;
       case 'picture':
-        this.picture = { beat: action.beat, since: 0 };
+        this.picture = { ...this.picture, beat: action.beat, since: 0 };
         break;
       case 'fade':
         this.from = this.fade;
@@ -338,6 +372,24 @@ export class World {
       case 'lamp':
         this.from = this.lamp.lit;
         return;
+      case 'draft':
+        this.draftFrom = { x: this.lamp.x, depth: this.lamp.depth };
+        return;
+      case 'leave':
+        this.from = this.fade;
+        return;
+      case 'road':
+        this.story.road = take(this.story.road, action.tree);
+        if (this.story.road.loop >= LOOPS) this.story.flags.roadDone = true;
+        this.idle = 0;
+        break;
+      case 'eyes':
+        this.eyes = newEyes();
+        this.idle = 0;
+        return;
+      case 'when':
+        if (this.holds(action.if)) this.queue.splice(1, 0, ...action.run);
+        break;
       case 'trace':
         this.trace = { round: action.round, runsOnAfter: action.runsOnAfter, stroke: 0, progress: 0, runningOn: false };
         return;
@@ -381,6 +433,22 @@ export class World {
       case 'walk':
         k = this.step(this.actors[action.id], action.x, (action.speed ?? WALK.speed) * dt) ? 1 : 0;
         break;
+      case 'draft': {
+        k = portion(action.seconds);
+        const push = Math.sin(k * Math.PI) ** 2;
+        this.lamp.x = this.draftFrom.x + action.dx * push;
+        this.lamp.depth = clamp(this.draftFrom.depth + action.depth * push, LAMP.minDepth, LAMP.maxDepth);
+        break;
+      }
+      case 'leave':
+        k = portion(action.seconds);
+        this.step(this.actors[action.id], action.x, WALK.speed * dt);
+        this.fade = between(1, k);
+        break;
+      case 'eyes':
+        if (this.eyes) this.eyes = passTime(this.eyes, dt);
+        k = this.eyes && this.eyes.round < ROUNDS ? 0 : 1;
+        break;
       case 'climb':
         k = this.updateClimb(action) ? 1 : 0;
         break;
@@ -393,6 +461,7 @@ export class World {
     if (k >= 1) this.next();
   }
 
+  private draftFrom: LightPoint = { x: 0, depth: 0 };
   private climbFrom: LightPoint & { lift: number } = { x: 0, depth: 0, lift: 0 };
   private climbLeg = -1;
 

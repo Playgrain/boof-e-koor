@@ -1,14 +1,15 @@
 import { ambience, card, cases, fade, flag, goto, say, sound, trace, view, wait } from '../../engine/actions';
 import type { SceneDef } from '../../engine/types';
-import { LAMP_HOME, SEAT, nobody, person, roomProps } from '../room';
+import { LAMP_HOME, SEAT, newRoad, nobody, person, roomProps } from '../room';
 
 export const prologue: SceneDef = {
   id: 'prologue',
-  start: { flags: {}, cases: 7, carrying: null },
+  place: 'room',
+  start: { flags: {}, cases: 7, carrying: null, road: newRoad },
   lamp: LAMP_HOME,
   lampFree: ['drawn'],
   canWalk: ['drawn'],
-  actors: { painter: person(SEAT.painter, { pose: 'sit' }), uncle: nobody() },
+  actors: { painter: person(SEAT.painter, { pose: 'sit' }), uncle: nobody(), girl: nobody() },
   props: roomProps(),
   stains: [],
   hotspots: [{ id: 'table', label: 'thing.table', x: 540, y: 640, w: 210, h: 130 }],

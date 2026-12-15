@@ -1,9 +1,9 @@
 // Plays the finished chapters in a real browser with real input and saves screenshots.
-// Usage: npm run dev, then: node scripts/play.mjs [en|fa] [mouse|keys] [url]
+// Usage: npm run dev, then: node scripts/play.mjs [en|fa] [mouse|keys] [url] [first chapter] [speed]
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
-const [lang = 'en', mode = 'mouse', url = 'http://localhost:5173/'] = process.argv.slice(2);
+const [lang = 'en', mode = 'mouse', url = 'http://localhost:5173/', from = 'prologue', speed = '1'] = process.argv.slice(2);
 const dir = `shots/${lang}-${mode}`;
 mkdirSync(dir, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -18,7 +18,7 @@ const shot = async (name) => page.screenshot({ path: `${dir}/${String(++n).padSt
 const wait = (ms) => page.waitForTimeout(ms);
 const state = () => page.evaluate(() => {
   const w = window.koor.world;
-  return { line: w.line?.key ?? null, free: w.free, flags: w.story.flags, scene: w.scene.id, view: w.view, trace: w.trace && { ...w.trace }, beat: w.picture.beat, lamp: { ...w.lamp }, stain: { ...w.stains.steps }, open: window.koor.ui.open };
+  return { line: w.line?.key ?? null, free: w.free, flags: w.story.flags, scene: w.scene.id, view: w.view, trace: w.trace && { ...w.trace }, beat: w.picture.beat, lamp: { ...w.lamp }, stain: { ...w.stains.steps }, eyes: w.eyes && { ...w.eyes }, road: w.story.road, open: window.koor.ui.open };
 });
 const seen = new Set();
 /** Reads every line until the condition holds. */
@@ -43,141 +43,212 @@ async function until(done, what, seconds = 60) {
   throw new Error(`Stuck: ${what} ${JSON.stringify(await state())}`);
 }
 const free = () => until((s) => s.free, 'waiting to be free');
+/** Puzzle answers, straight from the game's own logic. */
+const ask = (path, name, ...args) => page.evaluate(async ([p, n, a]) => { const v = (await import(p))[n]; return typeof v === 'function' ? v(...a) : v; }, [path, name, args]);
+async function press(id) {
+  if (mode === 'keys') await focus(id).then(() => page.keyboard.press('Enter'));
+  else await page.click(`#spots [data-id="${id}"]`);
+}
+async function focus(id) {
+  for (let i = 0; i < 30; i++) {
+    if ((await page.evaluate(() => document.activeElement?.dataset?.id)) === id) return;
+    await page.keyboard.press('Tab');
+  }
+  throw new Error(`cannot reach ${id} with Tab`);
+}
 async function use(id) {
   await free();
-  if (mode === 'keys') {
-    for (let i = 0; i < 20; i++) {
-      if ((await page.evaluate(() => document.activeElement?.dataset?.id)) === id) break;
-      await page.keyboard.press('Tab');
-    }
-    await page.keyboard.press('Enter');
-  } else await page.click(`#spots [data-id="${id}"]`);
+  await press(id);
 }
+
+const chapters = {
+  async prologue() {
+    await free();
+    await shot('room');
+    await use('table');
+    for (let round = 0; round < 3; round++) {
+      await until((s) => s.trace?.round === round, `case ${round}`);
+      await wait(1300);
+      if (mode === 'keys') {
+        await page.keyboard.down('Enter');
+        await page.waitForFunction((r) => window.koor.world.trace?.round !== r, round, { timeout: 60000 });
+        await page.keyboard.up('Enter');
+      } else {
+        const box = await page.locator('#stage').boundingBox();
+        for (let stroke = 0; stroke < 4; stroke++) {
+          await page.waitForFunction((s) => !window.koor.world.trace || window.koor.world.trace.stroke >= s, stroke);
+          const points = await page.evaluate(async ([s, r]) => (await import('/src/scenes/picture.ts')).strokeTrack(s, r).points, [stroke, round]);
+          const at = ([x, y]) => [box.x + (x * box.width) / 1600, box.y + (y * box.height) / 900];
+          await page.mouse.move(...at(points[0]));
+          await page.mouse.down();
+          for (let i = 0; i < points.length; i += 3) {
+            await page.mouse.move(...at(points[i]), { steps: 2 });
+            if (round === 0 && i >= points.length * 0.5 && i < points.length * 0.5 + 3) await shot(`stroke-${stroke}`);
+          }
+          await page.mouse.move(...at(points.at(-1)), { steps: 2 });
+          await page.mouse.up();
+        }
+      }
+      await wait(500);
+      await shot(`case-${round}`);
+    }
+    await until((s) => s.trace?.round === 3 && s.trace.stroke === 2, 'self drawing');
+    await shot('self-drawing');
+  },
+  async uncle() {
+    await until((s) => s.scene === 'uncle' && s.free, 'chapter 1');
+    await use('door');
+    await wait(3600);
+    await shot('doorway');
+    await wait(4200);
+    await shot('uncle-walks');
+    await free();
+    await shot('uncle-sits');
+    await use('flask');
+    await until((s) => s.flags.wantsWine, 'too high');
+    await use('stool');
+    await until((s) => s.line === 'uncle.stool', 'the stool');
+    await free();
+
+    if (mode === 'keys') {
+      for (let i = 0; i < 20; i++) {
+        if ((await page.evaluate(() => document.activeElement?.dataset?.id)) === 'lamp') break;
+        await page.keyboard.press('Tab');
+      }
+      const lamp = () => page.evaluate(() => ({ ...window.koor.world.lamp, real: window.koor.world.stains.steps }));
+      for (const [key, test] of [['ArrowRight', (l) => l.x >= 750], ['ArrowUp', (l) => l.depth >= 2.48]]) {
+        await page.keyboard.down(key);
+        while (!test(await lamp())) await wait(16);
+        await page.keyboard.up(key);
+      }
+    } else {
+      const b = await page.locator('#spots .lamp').boundingBox();
+      const [x, y, k] = [b.x + b.width / 2, b.y + b.height / 2, 1280 / 1600];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - 200 * k, y, { steps: 10 });
+      await wait(200);
+      await shot('lamp-left');
+      await page.mouse.move(x + 110 * k, y - 15 * k, { steps: 20 });
+      await wait(300);
+      await shot('lamp-near');
+      const goal = await page.evaluate(async () => {
+        const { solveLamp, floorY } = await import('/src/light/projection.ts');
+        const w = window.koor.world;
+        const g = solveLamp(w.props.stool, w.scene.stains[0]);
+        return [g.x - w.lamp.x, floorY(g.depth) - w.lampY];
+      });
+      await page.mouse.move(x + (110 + goal[0]) * k, y + (-15 + goal[1]) * k, { steps: 8 });
+      await wait(700);
+      await page.mouse.up();
+    }
+    await page.waitForFunction(() => window.koor.world.stains.steps.joined > 0.5, undefined, { timeout: 8000 });
+    await shot('joining');
+    await until((s) => s.flags.stepsReal && s.free, 'steps');
+    await shot('steps');
+    await use('steps');
+    await wait(1500);
+    await shot('climbing');
+    await until((s) => s.flags.up && s.free, 'up');
+    await shot('top');
+    await use('opening');
+    await until((s) => s.beat === 'look', 'she looks');
+    await wait(900);
+    await shot('she-looks');
+    await until((s) => s.beat === 'laugh', 'he laughs');
+    await wait(420);
+    await shot('he-laughs');
+    await free();
+    await shot('only-wall');
+    await use('wall');
+    await wait(300);
+    await use('flask');
+    await until((s) => s.flags.hasFlask && s.free, 'flask');
+    if (mode === 'keys') await page.keyboard.press('KeyA');
+    else await page.mouse.click(400, 600);
+    await until((s) => s.flags.uncleGone, 'down');
+    await wait(300);
+    await shot('shadow-stays');
+    await free();
+    await shot('alone');
+    await page.keyboard.press('Escape');
+    await wait(300);
+    await shot('menu');
+    await page.keyboard.press('Escape');
+    await use('door');
+    await wait(4500);
+    await free();
+    await use('table');
+  },
+  async search() {
+    await until((s) => s.scene === 'search' && s.free, 'the road');
+    await shot('road-0');
+    const right = async () => ask('/src/puzzles/road.ts', 'wrongShadow', (await state()).road);
+    await use(`tree${((await right()) + 1) % 3}`);
+    await until((s) => s.road.walks === 1 && s.free, 'the same road');
+    await shot('road-again');
+    for (let loop = 1; loop <= 3; loop++) {
+      await use(`tree${await right()}`);
+      await until((s) => s.road.loop === loop && s.free, 'onward');
+      await shot(`road-${loop}`);
+    }
+    await use('house');
+  },
+  async guest() {
+    await until((s) => s.scene === 'guest' && s.flags.lying && s.free, 'she lies down');
+    await shot('lying');
+    await use('girl');
+    await until((s) => s.flags.cold, 'cold');
+    await use('girl');
+    await until((s) => s.eyes && !s.line, 'the drawing');
+    const answers = await ask('/src/puzzles/eyes.ts', 'ANSWERS');
+    for (let round = 0; round < 3; round++) {
+      await press('eyesLamp');
+      await until((s) => s.eyes?.seen, 'her eyes');
+      await shot(`eyes-open-${round}`);
+      await press('eyesLamp');
+      await page.waitForSelector('#spots [data-id="stroke0"]:not([hidden])');
+      await wait(500);
+      await shot(`strokes-${round}`);
+      if (round === 1) {
+        await press('stroke0');
+        await wait(200);
+        await shot('wrong-stroke');
+        await until((s) => !s.eyes.wrong, 'fading');
+      }
+      await press(`stroke${answers[round]}`);
+    }
+    await wait(300);
+    await shot('eyes-done');
+    await until((s) => s.flags.morning && s.free, 'morning');
+    await shot('suitcase');
+    await use('suitcase');
+  },
+};
 
 try {
   await page.goto(url);
   await page.waitForFunction(() => window.koor?.ui.open === 'title');
   await wait(900);
   await shot('title');
-  await (mode === 'keys' ? page.keyboard.press('Enter') : page.click('[data-key="title.begin"]'));
-  await wait(400);
-  await shot('note');
-  await (mode === 'keys' ? page.keyboard.press('Enter') : page.click('[data-key="note.continue"]'));
-  await free();
-  await shot('room');
-  await use('table');
-  for (let round = 0; round < 3; round++) {
-    await until((s) => s.trace?.round === round, `case ${round}`);
-    await wait(1300);
-    if (mode === 'keys') {
-      await page.keyboard.down('Enter');
-      await page.waitForFunction((r) => window.koor.world.trace?.round !== r, round, { timeout: 60000 });
-      await page.keyboard.up('Enter');
-    } else {
-      const box = await page.locator('#stage').boundingBox();
-      for (let stroke = 0; stroke < 4; stroke++) {
-        await page.waitForFunction((s) => !window.koor.world.trace || window.koor.world.trace.stroke >= s, stroke);
-        const points = await page.evaluate(async ([s, r]) => (await import('/src/scenes/picture.ts')).strokeTrack(s, r).points, [stroke, round]);
-        const at = ([x, y]) => [box.x + (x * box.width) / 1600, box.y + (y * box.height) / 900];
-        await page.mouse.move(...at(points[0]));
-        await page.mouse.down();
-        for (let i = 0; i < points.length; i += 3) {
-          await page.mouse.move(...at(points[i]), { steps: 2 });
-          if (round === 0 && i >= points.length * 0.5 && i < points.length * 0.5 + 3) await shot(`stroke-${stroke}`);
-        }
-        await page.mouse.move(...at(points.at(-1)), { steps: 2 });
-        await page.mouse.up();
-      }
-    }
-    await wait(500);
-    await shot(`case-${round}`);
-  }
-  await until((s) => s.trace?.round === 3 && s.trace.stroke === 2, 'self drawing');
-  await shot('self-drawing');
-  await until((s) => s.scene === 'uncle' && s.free, 'chapter 1');
-  await use('door');
-  await wait(3600);
-  await shot('doorway');
-  await wait(4200);
-  await shot('uncle-walks');
-  await free();
-  await shot('uncle-sits');
-  await use('flask');
-  await until((s) => s.flags.wantsWine, 'too high');
-  await use('stool');
-  await until((s) => s.line === 'uncle.stool', 'the stool');
-  await free();
-
+  const press = (key) => (mode === 'keys' ? page.keyboard.press('Enter') : page.click(`[data-key="${key}"]`));
+  await press('title.begin');
+  await wait(300);
+  await shot('light');
   if (mode === 'keys') {
-    for (let i = 0; i < 20; i++) {
-      if ((await page.evaluate(() => document.activeElement?.dataset?.id)) === 'lamp') break;
-      await page.keyboard.press('Tab');
-    }
-    const lamp = () => page.evaluate(() => ({ ...window.koor.world.lamp, real: window.koor.world.stains.steps }));
-    for (const [key, test] of [['ArrowRight', (l) => l.x >= 750], ['ArrowUp', (l) => l.depth >= 2.48]]) {
-      await page.keyboard.down(key);
-      while (!test(await lamp())) await wait(16);
-      await page.keyboard.up(key);
-    }
-  } else {
-    const b = await page.locator('#spots .lamp').boundingBox();
-    const [x, y, k] = [b.x + b.width / 2, b.y + b.height / 2, 1280 / 1600];
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x - 200 * k, y, { steps: 10 });
-    await wait(200);
-    await shot('lamp-left');
-    await page.mouse.move(x + 110 * k, y - 15 * k, { steps: 20 });
-    await wait(300);
-    await shot('lamp-near');
-    const goal = await page.evaluate(async () => {
-      const { solveLamp, floorY } = await import('/src/light/projection.ts');
-      const w = window.koor.world;
-      const g = solveLamp(w.props.stool, w.scene.stains[0]);
-      return [g.x - w.lamp.x, floorY(g.depth) - w.lampY];
-    });
-    await page.mouse.move(x + (110 + goal[0]) * k, y + (-15 + goal[1]) * k, { steps: 8 });
-    await wait(700);
-    await page.mouse.up();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Tab');
   }
-  await page.waitForFunction(() => window.koor.world.stains.steps.joined > 0.5, undefined, { timeout: 8000 });
-  await shot('joining');
-  await until((s) => s.flags.stepsReal && s.free, 'steps');
-  await shot('steps');
-  await use('steps');
-  await wait(1500);
-  await shot('climbing');
-  await until((s) => s.flags.up && s.free, 'up');
-  await shot('top');
-  await use('opening');
-  await until((s) => s.beat === 'look', 'she looks');
-  await wait(900);
-  await shot('she-looks');
-  await until((s) => s.beat === 'laugh', 'he laughs');
-  await wait(420);
-  await shot('he-laughs');
-  await free();
-  await shot('only-wall');
-  await use('wall');
+  await press('light.done');
   await wait(300);
-  await use('flask');
-  await until((s) => s.flags.hasFlask && s.free, 'flask');
-  if (mode === 'keys') await page.keyboard.press('KeyA');
-  else await page.mouse.click(400, 600);
-  await until((s) => s.flags.uncleGone, 'down');
-  await wait(300);
-  await shot('shadow-stays');
-  await free();
-  await shot('alone');
-  await page.keyboard.press('Escape');
-  await wait(300);
-  await shot('menu');
-  await page.keyboard.press('Escape');
-  await use('door');
-  await wait(4500);
-  await free();
-  await use('table');
+  await shot('note');
+  await press('note.continue');
+  await page.evaluate((s) => (window.koor.speed = s), Number(speed));
+  if (from !== 'prologue') await page.evaluate((id) => window.koor.enter(id), from);
+  const order = Object.keys(chapters);
+  for (const id of order.slice(order.indexOf(from))) await chapters[id]();
   await until((s) => s.open === 'title', 'back to the title');
+  await shot('title-again');
   console.log(`${lang} ${mode}: played to the end, ${n} screenshots in ${dir}`);
 } catch (e) {
   await shot('FAILED');

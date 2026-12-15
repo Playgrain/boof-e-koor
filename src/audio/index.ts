@@ -1,11 +1,15 @@
 import type { AmbienceName, SoundName } from '../engine/types';
-import { bed, bolt, door, join, knock, laugh, makeRoom, noise, paper, phrase } from './voices';
+import type { ThroatName } from './laugh';
+import { bed, blow, bolt, door, join, knock, latch, laugh, makeRoom, match, noise, paper, phrase } from './voices';
 
 /** Nothing exists until start() is called from the first input of the player. */
 export class Sound {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
   private dry!: GainNode;
+  private near!: GainNode;
+  /** Which of the throats in laugh.ts he has. */
+  throat: ThroatName = 'near';
   private wet!: ConvolverNode;
   private current: { name: AmbienceName; out: GainNode; stop: () => void } | null = null;
   private wanted: AmbienceName | null = null;
@@ -51,6 +55,11 @@ export class Sound {
     this.pen = ctx.createGain();
     this.pen.gain.value = 0;
     noise(ctx, ctx.currentTime).connect(scratch).connect(this.pen).connect(this.master);
+    this.near = ctx.createGain();
+    this.near.connect(this.master);
+    const little = ctx.createGain();
+    little.gain.value = 0.1;
+    this.near.connect(little).connect(this.wet);
     this.ambience(this.wanted);
   }
 
@@ -69,7 +78,9 @@ export class Sound {
     if (!ctx) return;
     const at = ctx.currentTime + 0.02;
     if (name === 'phraseA' || name === 'phraseB' || name === 'phraseC') phrase(ctx, this.dry, at, name);
-    else ({ knock, door, laugh, join, bolt, paper })[name](ctx, this.dry, at);
+    // He is close. Almost no room around the voice.
+    else if (name === 'laugh') laugh(ctx, this.near, at, this.throat);
+    else ({ knock, door, join, bolt, paper, latch, blow, match })[name](ctx, this.dry, at);
   }
 
   ambience(name: AmbienceName | null): void {

@@ -1,4 +1,4 @@
-import { COLORS, LAUGH_BURSTS, SCENE_H, SCENE_W } from '../config';
+import { COLORS, LAUGH_BURSTS, LAUGH_SECONDS, SCENE_H, SCENE_W } from '../config';
 import type { World } from '../engine/world';
 import {
   GIRL_AT, GIRL_SCALE, GROUND_Y, OLD_MAN_AT, OLD_MAN_SCALE, STROKES, oldManShift, pictureShape, strokeTrack,
@@ -39,7 +39,7 @@ const lid: Shape = [
 ];
 
 /** The stream is drawn as water: pale, with a few long lines. */
-function drawStream(g: Ctx, t: number, still: boolean): void {
+export function drawStream(g: Ctx, t: number, still: boolean): void {
   const path = pathOf(pictureShape('stream'));
   g.save();
   g.clip(path);
@@ -181,8 +181,7 @@ const hole: Shape = (() => {
 
 /** What he sees through the wall: his own picture, with air in it. */
 export function drawOpening(g: Ctx, world: World, calm: boolean): void {
-  const t = world.time;
-  const { beat, since } = world.picture;
+  const { beat, since, flow: t } = world.picture;
   g.fillStyle = dark;
   g.fillRect(0, 0, SCENE_W, SCENE_H);
   glow(g, 800, 440, 700, wall, 0.5);
@@ -230,12 +229,12 @@ export function drawOpening(g: Ctx, world: World, calm: boolean): void {
   drawStream(g, t, calm);
 
   const burst = beat === 'laugh' ? LAUGH_BURSTS.filter((b) => b <= since).length : 0;
-  const up = beat === 'laugh' && since < 2.4 && burst > 0 && since - LAUGH_BURSTS[burst - 1] < 0.12;
+  const up = beat === 'laugh' && burst > 0 && since - LAUGH_BURSTS[burst - 1] < 0.12;
   g.save();
   g.translate(manX, GROUND_Y - (up ? 3 : 0));
   g.scale(OLD_MAN_SCALE, OLD_MAN_SCALE);
   g.fillStyle = dark;
-  g.fill(pathOf(oldManShape(beat === 'laugh' && since < 2.4 ? 'laugh' : 'sit')));
+  g.fill(pathOf(oldManShape(beat === 'laugh' && since < LAUGH_SECONDS ? 'laugh' : 'sit')));
   g.restore();
 
   // She leans in two held poses, like a paper figure.
@@ -246,7 +245,7 @@ export function drawOpening(g: Ctx, world: World, calm: boolean): void {
   g.scale(GIRL_SCALE, GIRL_SCALE);
   g.fillStyle = dark;
   g.fill(pathOf(girlShape()));
-  if (beat === 'look' || beat === 'laugh') {
+  if (beat === 'look' || beat === 'stop' || beat === 'laugh') {
     g.fillStyle = flower;
     for (const x of [-9.5, -1.5]) {
       g.beginPath();

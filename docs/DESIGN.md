@@ -304,3 +304,12 @@ Decisions made while building, newest milestone last. The brief above is otherwi
 - **Size may be off by 5%** instead of 4%, because 4% was under four pixels of lamp movement on a laptop. Position is stricter, at 3.5% of the scene width. The shadow must rest on the stain for a third of a second, so sweeping past does not solve it.
 - **Brought forward from milestone 6:** a minimal title and menu, the owl's glance and written hints, because the room could not be tested fairly without them. Saving follows in milestone 2.
 - **The room has no window yet.** The ending needs one ("From the window, an old man hurries into the fog"). To decide before milestone 5: a window that was always there, or the open door.
+
+### Milestone 2
+
+- **The laugh was rebuilt** after the first playtest, where it did not frighten. It is now a model of an old throat, dry and close. The picture and the water stop for a second and a half before it, he faces us while he laughs, and the last two breaths come from the painter's side of the wall. Three versions (`near`, `deep`, `whisper`) can be heard from the development panel. `near` is used until the user chooses.
+- **Darkness can be calibrated.** "Move the light until you can only just see the owl" is shown once before the first game and stays in the settings.
+- **A draft teaches the lamp.** After the painter fails to reach the flask, the flame is pushed toward the stool and the shadow swings toward the stain and back. Once, with one plain sentence.
+- **The road:** the tree is chosen by walking past it. Leaving at the edge of the picture counts as a wrong choice. The wrong shadow is under another tree after every walk, so it cannot be found by counting.
+- **Her eyes** are drawn in three parts: the outline, the brow, and where they look. In the first two rounds they look past the player, in the last one at the player. They open again every few seconds in the dark, so nothing can be missed for good.
+- Finished chapters continue into the next one, and "Continue" returns to the start of the last chapter reached.

@@ -1,11 +1,13 @@
 import { LAMP, SCENE_W } from '../config';
+import { mayDraw } from '../puzzles/eyes';
+import { CARDS, LAMP_AT } from '../render/eyes';
 import { depthAtY, floorY } from '../light/projection';
 import type { HotspotId } from '../engine/types';
 import type { World } from '../engine/world';
 import type { Pt } from '../shapes/geometry';
 import type { Ui } from '../ui';
 
-type SpotId = HotspotId | 'lamp' | 'pen';
+type SpotId = HotspotId | 'lamp' | 'pen' | 'eyesLamp' | 'stroke0' | 'stroke1' | 'stroke2';
 
 /**
  * Turns pointer and keys into actions. Usable things are real buttons over the
@@ -62,7 +64,10 @@ export class Input {
     (document.activeElement as HTMLElement | null)?.blur();
     this.lastFocus = null;
     if (this.world.line) this.continue();
-    else if (this.world.trace) {
+    else if (this.world.eyes) {
+      // In the dark nobody finds the lamp. Any touch lights it.
+      if (!this.world.eyes.lit) this.world.switchLamp();
+    } else if (this.world.trace) {
       this.drawing = true;
       this.world.draw(this.pointer);
     } else this.world.ground(this.pointer[0]);
@@ -160,6 +165,16 @@ export class Input {
         wanted.set('pen', { label: this.ui.text('thing.pen'), x: 800, y: 690, w: 260, h: 10 });
       }
     }
+    if (!paused && !world.line && world.eyes) {
+      const { eyes } = world;
+      if (mayDraw(eyes)) {
+        CARDS.forEach((card, i) => {
+          const n = i as 0 | 1 | 2;
+          wanted.set(`stroke${n}`, { ...card, label: this.ui.text(`thing.stroke${n}`) });
+        });
+      }
+      wanted.set('eyesLamp', { label: this.ui.text(eyes.lit ? 'thing.darken' : 'thing.lighten'), x: LAMP_AT.x, y: LAMP_AT.y - 20, w: 150, h: 150 });
+    }
     for (const [id, spot] of wanted) {
       let b = this.buttons.get(id);
       if (!b) {
@@ -190,6 +205,8 @@ export class Input {
       if (b.matches(':focus-visible')) this.lastFocus = id;
     });
     if (id === 'lamp') this.dragLamp(b);
+    else if (id === 'eyesLamp') b.onclick = () => this.world.switchLamp();
+    else if (id === 'stroke0' || id === 'stroke1' || id === 'stroke2') b.onclick = () => this.world.drawEyes(Number(id.slice(6)));
     else if (id !== 'pen') b.onclick = () => this.world.use(id);
     this.box.append(b);
     return b;

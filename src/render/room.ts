@@ -3,7 +3,7 @@ import type { Actor, ActorId, Pose } from '../engine/types';
 import type { World } from '../engine/world';
 import { floorY, project, type LightPoint } from '../light/projection';
 import { OPENING, SHELF_Y, STEPS } from '../scenes/room';
-import { POSE_HEIGHT, oldManShape, owl, painterShape, penCase, things } from '../shapes/figures';
+import { POSE_HEIGHT, guestShape, oldManShape, owl, painterShape, penCase, things } from '../shapes/figures';
 import { ellipse, type Shape } from '../shapes/geometry';
 import { faint, fog, glow, pathOf, mix, waver, type Ctx } from './tools';
 
@@ -31,6 +31,7 @@ const second = (x: number, t: number): boolean => Math.floor(t / WALK.stride) % 
 
 const bodyOf = (id: ActorId, actor: Actor, t: number): Shape => {
   const pose: Pose = actor.pose;
+  if (id === 'girl') return guestShape(pose);
   return id === 'painter' ? painterShape(pose, second(actor.x, t)) : oldManShape(pose, second(actor.x, t));
 };
 
@@ -66,7 +67,7 @@ export function drawRoom(g: Ctx, world: World, plaster: HTMLCanvasElement, optio
   g.globalAlpha = 1;
 
   if (!options.title) {
-    drawStain(g, world, options.contrast);
+    if (props.stool.shown > 0) drawStain(g, world, options.contrast);
     drawDoor(g, props.door.x, props.door.open, options.calm ? 0 : t, strength);
   }
 
@@ -80,7 +81,9 @@ export function drawRoom(g: Ctx, world: World, plaster: HTMLCanvasElement, optio
   } else {
     add(things.table, props.table);
     for (const c of pile(story.cases)) add(c.shape, { x: props.table.x + c.x, depth: props.table.depth, lift: c.lift });
-    add(things.stool, props.stool);
+    if (props.stool.shown > 0) add(things.stool, props.stool);
+    if (props.bed.shown > 0) add(things.bed, props.bed);
+    if (props.suitcase.shown > 0) add(things.suitcase, props.suitcase);
     // Shadows do not lie. Nobody in the game ever mentions this.
     add(owl(POSE_HEIGHT[actors.painter.pose], world.owlGlance), actors.painter, actors.painter.shadow);
     add(owl(POSE_HEIGHT[actors.uncle.pose]), actors.uncle, actors.uncle.shadow);
@@ -111,8 +114,13 @@ export function drawRoom(g: Ctx, world: World, plaster: HTMLCanvasElement, optio
       put(c.shape, { x, depth: props.table.depth, lift });
       items.push({ depth: props.table.depth, draw: () => edge(g, c.shape, x, floorY(props.table.depth) - lift, strength) });
     }
-    put(things.stool, props.stool);
-    for (const id of ['painter', 'uncle'] as const) {
+    if (props.stool.shown > 0) put(things.stool, props.stool);
+    if (props.bed.shown > 0) {
+      put(things.bed, props.bed);
+      items.push({ depth: props.bed.depth, draw: () => sheet(g, props.bed.x, floorY(props.bed.depth), strength) });
+    }
+    if (props.suitcase.shown > 0) put(things.suitcase, props.suitcase);
+    for (const id of ['painter', 'uncle', 'girl'] as const) {
       const a = actors[id];
       if (!a.visible) continue;
       put(bodyOf(id, a, t), a, a.facing);
@@ -127,16 +135,7 @@ export function drawRoom(g: Ctx, world: World, plaster: HTMLCanvasElement, optio
   items.push({ depth: lamp.depth, draw: () => drawLamp(g, world, t, options.calm) });
   items.sort((a, b) => b.depth - a.depth).forEach((i) => i.draw());
 
-  for (const spot of world.hotspots()) {
-    const alpha = options.glows.get(spot.id) ?? 0;
-    if (alpha > 0.01) {
-      g.save();
-      g.translate(spot.x, spot.y);
-      g.scale(1, spot.h / spot.w);
-      glow(g, 0, 0, spot.w * 0.85, paper, 0.3 * alpha);
-      g.restore();
-    }
-  }
+  drawGlows(g, world, options.glows);
 
   // Darkness comes in from the edges.
   const night = g.createRadialGradient(lamp.x, 560, 330, lamp.x, 520, 1150);
@@ -153,6 +152,19 @@ export function drawRoom(g: Ctx, world: World, plaster: HTMLCanvasElement, optio
   sides.addColorStop(1, dark);
   g.fillStyle = sides;
   g.fillRect(0, 0, SCENE_W, 900);
+}
+
+/** The very slight light on things that can be used. */
+export function drawGlows(g: Ctx, world: World, glows: Map<string, number>): void {
+  for (const spot of world.hotspots()) {
+    const alpha = glows.get(spot.id) ?? 0;
+    if (alpha < 0.01) continue;
+    g.save();
+    g.translate(spot.x, spot.y);
+    g.scale(1, spot.h / spot.w);
+    glow(g, 0, 0, spot.w * 0.85, paper, 0.3 * alpha);
+    g.restore();
+  }
 }
 
 /** On the title the owl looks to the side now and then. */
@@ -267,6 +279,18 @@ function edge(g: Ctx, shape: Shape, x: number, y: number, strength: number): voi
   g.lineWidth = 0.9;
   g.stroke(pathOf(shape));
   g.restore();
+}
+
+/** A pale cloth, so that a dark figure can be seen on it. */
+function sheet(g: Ctx, x: number, y: number, strength: number): void {
+  g.fillStyle = mix(dark, mix(mist, paper, 0.3), 0.85 * strength);
+  g.beginPath();
+  g.moveTo(x - 136, y - 41);
+  g.quadraticCurveTo(x, y - 46, x + 136, y - 41);
+  g.lineTo(x + 134, y - 24);
+  g.quadraticCurveTo(x + 60, y - 17, x - 20, y - 22);
+  g.quadraticCurveTo(x - 90, y - 17, x - 134, y - 24);
+  g.fill();
 }
 
 function drawStain(g: Ctx, world: World, contrast: boolean): void {

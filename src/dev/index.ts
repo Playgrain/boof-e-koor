@@ -1,4 +1,6 @@
 import { SCENE_H, SCENE_W, WALL_BASE_Y } from '../config';
+import { THROATS, type ThroatName } from '../audio/laugh';
+import type { SceneId } from '../engine/types';
 import type { World } from '../engine/world';
 import { project, solveLamp } from '../light/projection';
 import type { Renderer } from '../render';
@@ -9,7 +11,7 @@ import type { Sound } from '../audio';
 import type { Ui } from '../ui';
 
 /** Development panel (backquote or F2). This file is not part of the production build. */
-export function startDev(game: { world: World; ui: Ui; renderer: Renderer; sound: Sound }): void {
+export function startDev(game: { world: World; ui: Ui; renderer: Renderer; sound: Sound; enter: (id: SceneId) => void }): void {
   const { world, ui } = game;
   Object.assign(window, { koor: game });
   let outlines = false;
@@ -28,11 +30,13 @@ export function startDev(game: { world: World; ui: Ui; renderer: Renderer; sound
     panel.append(b);
   };
   for (const id of sceneOrder) {
-    button(id, () => {
+    button(id, () => game.enter(id));
+  }
+  for (const name of Object.keys(THROATS) as ThroatName[]) {
+    button(`laugh: ${name}`, () => {
       game.sound.start();
-      ui.close();
-      ui.mark.hidden = false;
-      world.load(id);
+      game.sound.throat = name;
+      game.sound.play('laugh');
     });
   }
   button('outlines', () => (outlines = !outlines));

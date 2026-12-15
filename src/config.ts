@@ -55,6 +55,7 @@ export const TRACE = {
 export const HINTS = { owlAfter: 90, writtenAfter: 180 };
 
 /** Start of each breath of the laugh in seconds. Sound and puppet share it. */
-export const LAUGH_BURSTS = [0, 0.2, 0.38, 0.6, 0.92, 1.38];
+export const LAUGH_BURSTS = [0, 0.17, 0.33, 0.5, 0.69, 0.92, 2.25, 2.62];
+export const LAUGH_SECONDS = 3.3;
 
 export const TEXT_SPEED = 38;

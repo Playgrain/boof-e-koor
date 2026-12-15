@@ -1,8 +1,8 @@
 import {
-  actor, ambience, card, carry, cases, climb, fade, flag, goto, lamp, picture, prop, say, shadow, sound, view, wait, walk,
+  actor, ambience, card, carry, cases, climb, draft, fade, flag, goto, lamp, picture, prop, say, shadow, sound, view, wait, walk, when,
 } from '../../engine/actions';
 import type { SceneDef } from '../../engine/types';
-import { LAMP_HOME, OPENING, SEAT, STEPS, nobody, person, roomProps } from '../room';
+import { LAMP_HOME, OPENING, SEAT, STEPS, newRoad, nobody, person, roomProps } from '../room';
 
 const WALL = 9.6;
 const left = STEPS.x - STEPS.run * 1.5;
@@ -17,11 +17,12 @@ const goDown = [climb('painter', [step(2), step(1), foot, floor]), flag('up', fa
 
 export const uncle: SceneDef = {
   id: 'uncle',
-  start: { flags: { drawn: true }, cases: 11, carrying: null },
+  place: 'room',
+  start: { flags: { drawn: true }, cases: 11, carrying: null, road: newRoad },
   lamp: LAMP_HOME,
   lampFree: ['uncleIn', '!stepsReal'],
   canWalk: ['!up'],
-  actors: { painter: person(SEAT.painter, { pose: 'sit' }), uncle: nobody() },
+  actors: { painter: person(SEAT.painter, { pose: 'sit' }), uncle: nobody(), girl: nobody() },
   props: roomProps(),
   stains: [{ id: 'steps', prop: 'stool', x: STEPS.x, scale: STEPS.scale, if: ['uncleIn', '!stepsReal'] }],
 
@@ -67,7 +68,9 @@ export const uncle: SceneDef = {
     {
       on: 'use:flask',
       if: ['!stepsReal'],
-      run: [actor('painter', { pose: 'reach' }), wait(1), say('uncle.high'), actor('painter', { pose: 'stand' }), flag('wantsWine')],
+      run: [actor('painter', { pose: 'reach' }), wait(1), say('uncle.high'), actor('painter', { pose: 'stand' }),
+        when(['!wantsWine'], wait(0.5), draft(130, 1.15, 4.2), wait(0.3), say('uncle.draft')), flag('wantsWine'),
+      ],
     },
 
     {
@@ -85,9 +88,11 @@ export const uncle: SceneDef = {
       run: [
         ambience(null), fade(1, 1.6), view('opening'), picture('still'), wait(0.8),
         ambience('water', 'sound.water'), fade(0, 3), wait(2.5), say('uncle.picture'),
-        picture('offer'), wait(4), picture('look'), wait(2.6), say('uncle.her'), wait(1.8),
-        picture('laugh'), sound('laugh', 'sound.laugh'), wait(2.9),
-        ambience(null), fade(1, 0.12),
+        picture('offer'), wait(4), picture('look'), wait(2.6), say('uncle.her'), wait(1.2),
+        // Everything stops. Even the water.
+        picture('stop'), ambience(null), wait(1.5),
+        picture('laugh'), sound('laugh', 'sound.laugh'), wait(4.1),
+        fade(1, 0.12),
         // While he was looking, the room was left alone.
         flag('sawPicture'), prop('opening', { shown: 0 }), actor('uncle', { visible: false }), cases(1), view('room'),
         wait(1.8), fade(0, 1.6),
@@ -108,7 +113,7 @@ export const uncle: SceneDef = {
       if: ['uncleGone'],
       run: [
         wait(0.5), say('uncle.count'), wait(0.6), say('uncle.gone'), sound('phraseB'), wait(1.4), flag('done'),
-        lamp(0, 3.5), wait(1), fade(1, 0.6), wait(0.8), card('card.end'), goto('title'),
+        lamp(0, 3.5), wait(1), fade(1, 0.6), ambience(null), wait(0.8), goto('search'),
       ],
     },
     { on: 'use:table', run: [say('uncle.count')] },

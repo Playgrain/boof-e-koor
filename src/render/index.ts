@@ -1,14 +1,21 @@
 import { COLORS, MAX_DPR, SCENE_H, SCENE_W, WALL_BASE_Y } from '../config';
 import type { World } from '../engine/world';
+import { drawEyesView } from './eyes';
 import { drawCase, drawOpening } from './picture';
-import { drawRoom } from './room';
-import { faint, makeGrain, makePlaster, type Ctx } from './tools';
+import { drawRoad } from './road';
+import { drawGlows, drawRoom } from './room';
+import { owl } from '../shapes/figures';
+import { faint, makeGrain, mix, pathOf, makePlaster, type Ctx } from './tools';
 
 export interface Look {
   title: boolean;
   calm: boolean;
   contrast: boolean;
   glows: Map<string, number>;
+  /** -1 to 1, from the settings. */
+  light: number;
+  /** Only the owl, at the edge of what can be seen. */
+  calibrate: boolean;
 }
 
 export class Renderer {
@@ -32,15 +39,53 @@ export class Renderer {
     const g = this.g;
     const k = this.canvas.width / SCENE_W;
     g.setTransform(k, 0, 0, k, 0, 0);
-    if (world.view === 'case' && !look.title) drawCase(g, world);
+    if (look.calibrate) this.drawCalibration();
+    else if (world.view === 'case' && !look.title) drawCase(g, world);
     else if (world.view === 'opening' && !look.title) drawOpening(g, world, look.calm);
-    else drawRoom(g, world, this.plaster, look);
+    else if (world.view === 'eyes' && !look.title) drawEyesView(g, world, look.calm);
+    else if (world.scene.place === 'road' && !look.title) {
+      drawRoad(g, world, look.calm);
+      drawGlows(g, world, look.glows);
+    } else drawRoom(g, world, this.plaster, look);
     g.fillStyle = this.pattern;
     g.fillRect(0, 0, SCENE_W, SCENE_H);
-    const black = look.title ? 0 : world.fade;
+    const black = look.title || look.calibrate ? 0 : world.fade;
     if (black > 0) {
       g.fillStyle = faint(COLORS.dark, black);
       g.fillRect(0, 0, SCENE_W, SCENE_H);
     }
+    this.lift(look.light);
+  }
+
+  /** Lays the picture over itself. This opens the dark tones and leaves the bright ones alone, or the reverse. */
+  private lift(light: number): void {
+    if (Math.abs(light) < 0.02) return;
+    const g = this.g;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = light > 0 ? 'screen' : 'multiply';
+    g.globalAlpha = light > 0 ? light : -light * 0.6;
+    g.drawImage(this.canvas, 0, 0);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  /** The color of plain darkness after lift(), for the bars beside the scene. */
+  static darkness(light: number): string {
+    const dark = [1, 3, 5].map((i) => parseInt(COLORS.dark.slice(i, i + 2), 16) / 255);
+    const a = light > 0 ? light : -light * 0.6;
+    const lifted = dark.map((v) => v + ((light > 0 ? 1 - (1 - v) ** 2 : v * v) - v) * a);
+    return `rgb(${lifted.map((v) => Math.round(v * 255)).join(' ')})`;
+  }
+
+  private drawCalibration(): void {
+    const g = this.g;
+    g.fillStyle = COLORS.dark;
+    g.fillRect(0, 0, SCENE_W, SCENE_H);
+    g.save();
+    g.translate(800, 600);
+    g.scale(2, 2);
+    g.fillStyle = mix(COLORS.dark, COLORS.wall, 0.34);
+    g.fill(pathOf(owl(200)));
+    g.restore();
   }
 }

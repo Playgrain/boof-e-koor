@@ -1,13 +1,7 @@
 import './style.css';
 import { TEXT_SPEED } from '../config';
+import type { Settings } from '../engine/save';
 import { languages, type Language, type TextKey } from '../text';
-
-export interface Settings {
-  language: Language;
-  volume: number;
-  captions: boolean;
-  calm: boolean;
-}
 
 const find = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -24,8 +18,9 @@ export class Ui {
   private age = 0;
   private captionLeft = 0;
   /** Which full screen is open, if any. */
-  open: 'title' | 'note' | 'menu' | null = null;
+  open: 'title' | 'note' | 'menu' | 'light' | null = null;
   private rebuild: (() => void) | null = null;
+  private openedAt = 0;
 
   constructor(readonly settings: Settings, private readonly changed: () => void) {
     this.applyLanguage();
@@ -116,7 +111,10 @@ export class Ui {
     b.textContent = this.text(key);
     b.dataset.key = key;
     if (lang) b.lang = lang;
-    b.onclick = act;
+    // A press that was meant for the last line must not choose something here.
+    b.onclick = () => {
+      if (performance.now() - this.openedAt > 450) act();
+    };
     return b;
   }
 
@@ -137,6 +135,7 @@ export class Ui {
       this.screen.replaceChildren(...build().filter((e) => e !== null));
       (chosen(active) ?? chosen(focus))?.focus({ preventScroll: true });
     };
+    if (this.open === null) this.openedAt = performance.now();
     this.open = kind;
     this.rebuild = draw;
     draw();
@@ -149,12 +148,17 @@ export class Ui {
     this.screen.replaceChildren();
   }
 
-  showTitle(begin: () => void): void {
+  showTitle(act: { go: (() => void) | null; begin: () => void; settings: () => void }): void {
     this.show('title', () => {
       const low = this.element('div', 'low', '');
-      low.append(this.button('title.begin', begin), this.button('title.language', () => this.switchLanguage(), this.otherLanguage));
+      if (act.go) low.append(this.button('title.continue', act.go));
+      low.append(
+        this.button('title.begin', act.begin),
+        this.button('menu.settings', act.settings),
+        this.button('title.language', () => this.switchLanguage(), this.otherLanguage),
+      );
       return [this.element('h1', '', this.text('title.main')), this.element('p', 'other', this.text('title.other')), low];
-    }, 'title.begin');
+    }, act.go ? 'title.continue' : 'title.begin');
   }
 
   showNote(go: () => void): void {
@@ -166,7 +170,33 @@ export class Ui {
     ], 'note.continue');
   }
 
-  showMenu(options: { resume: () => void; leave: () => void; hint: TextKey | null }): void {
+  private slider(key: TextKey, name: 'volume' | 'light', min: number): HTMLElement {
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = String(min);
+    input.max = '1';
+    input.step = '0.05';
+    input.value = String(this.settings[name]);
+    input.dataset.key = key;
+    input.oninput = () => {
+      this.settings[name] = Number(input.value);
+      this.changed();
+    };
+    const label = document.createElement('label');
+    label.append(this.text(key), input);
+    return label;
+  }
+
+  /** The player fits the darkness to their own screen and room. */
+  showLight(done: () => void): void {
+    this.show('light', () => [
+      this.element('p', '', this.text('light.body')),
+      this.slider('light.slider', 'light', -1),
+      this.button('light.done', done),
+    ], 'light.slider');
+  }
+
+  showMenu(options: { resume: () => void; leave: (() => void) | null; hint: TextKey | null; light: () => void }): void {
     let hintShown = false;
     this.show('menu', () => {
       const { settings } = this;
@@ -180,19 +210,6 @@ export class Ui {
         b.textContent += ` · ${this.text(settings[name] ? 'menu.on' : 'menu.off')}`;
         return b;
       };
-      const volume = document.createElement('input');
-      volume.type = 'range';
-      volume.min = '0';
-      volume.max = '1';
-      volume.step = '0.05';
-      volume.value = String(settings.volume);
-      volume.dataset.key = 'menu.volume';
-      volume.oninput = () => {
-        settings.volume = Number(volume.value);
-        this.changed();
-      };
-      const label = document.createElement('label');
-      label.append(this.text('menu.volume'), volume);
       const hint = !options.hint ? null : hintShown
         ? this.element('p', 'hint', this.text(options.hint))
         : this.button('menu.hint', () => {
@@ -200,15 +217,16 @@ export class Ui {
             this.rebuild?.();
           });
       return [
-        this.button('menu.resume', options.resume),
+        this.button(options.leave ? 'menu.resume' : 'menu.back', options.resume),
         hint,
-        label,
+        this.slider('menu.volume', 'volume', 0),
+        this.button('menu.light', options.light),
         toggle('menu.captions', 'captions'),
         toggle('menu.motion', 'calm'),
         this.button('menu.language', () => this.switchLanguage(), this.otherLanguage),
-        this.button('menu.title', options.leave),
+        options.leave && this.button('menu.title', options.leave),
       ];
-    }, 'menu.resume');
+    }, options.leave ? 'menu.resume' : 'menu.back');
   }
 
   private get otherLanguage(): Language {
