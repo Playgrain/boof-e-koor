@@ -103,6 +103,20 @@ export function dig(ctx: BaseAudioContext, out: AudioNode, at: number): void {
   }
 }
 
+/** Scales over stone, coming nearer, and then not. */
+export function hiss(ctx: BaseAudioContext, out: AudioNode, at: number): void {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, at);
+  for (let i = 0; i < 7; i++) {
+    g.gain.linearRampToValueAtTime(0.05 + i * 0.022, at + i * 0.55 + 0.3);
+    g.gain.linearRampToValueAtTime(0.012, at + i * 0.55 + 0.54);
+  }
+  g.gain.linearRampToValueAtTime(0, at + 4.1);
+  const skin = filter(ctx, 'bandpass', 4200, 0.7);
+  skin.frequency.linearRampToValueAtTime(2600, at + 4);
+  noise(ctx, at, 4.3).connect(skin).connect(g).connect(out);
+}
+
 /** Hands in cold water. */
 export function splash(ctx: BaseAudioContext, out: AudioNode, at: number): void {
   for (let i = 0; i < 9; i++) {
@@ -272,6 +286,21 @@ export function bed(ctx: BaseAudioContext, name: AmbienceName): { out: GainNode;
     level.gain.value = 0.34;
     sway(level.gain, 0.083, 0.17);
     source.connect(tube).connect(level).connect(out);
+  } else if (name === 'fly') {
+    // One fly, against one window.
+    source.stop(now);
+    const wing = ctx.createOscillator();
+    wing.type = 'sawtooth';
+    wing.frequency.value = 188;
+    sway(wing.frequency, 0.31, 14);
+    sway(wing.frequency, 6.3, 5);
+    const level = ctx.createGain();
+    level.gain.value = 0.006;
+    sway(level.gain, 0.17, 0.008);
+    sway(level.gain, 0.53, 0.005);
+    wing.connect(filter(ctx, 'bandpass', 900, 0.8)).connect(level).connect(out);
+    wing.start(now);
+    running.push(wing);
   } else if (name === 'cart') {
     // Wheels on gravel, with the slow limp of an old horse.
     const gravel = filter(ctx, 'bandpass', 460, 0.8);

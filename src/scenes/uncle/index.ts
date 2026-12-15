@@ -22,7 +22,7 @@ export const uncle: SceneDef = {
   lamp: LAMP_HOME,
   lampFree: ['uncleIn', '!stepsReal'],
   canWalk: ['!up'],
-  actors: { painter: person(SEAT.painter, { pose: 'sit' }), uncle: nobody(), girl: nobody() },
+  actors: { painter: person(SEAT.painter, { pose: 'sit' }), uncle: nobody(), girl: nobody(), nanny: nobody() },
   props: roomProps(),
   stains: [{ id: 'steps', prop: 'stool', x: STEPS.x, scale: STEPS.scale, if: ['uncleIn', '!stepsReal'] }],
 

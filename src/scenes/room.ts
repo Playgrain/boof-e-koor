@@ -19,6 +19,8 @@ export const roomProps = (): Record<PropId, Prop> => ({
   opening: { ...OPENING, depth: 10, ...still, shown: 0 },
   steps: { x: STEPS.x, depth: 10, ...still, shown: 0 },
   bed: { x: 1130, depth: 6.2, ...still, shown: 0 },
+  knife: { x: 530, depth: 5.9, ...still, lift: 46, shown: 0 },
+  drawing: { x: 0, depth: 10, ...still, shown: 0 },
   jar: { x: 545, depth: 5.95, ...still, lift: 60, shown: 0 },
   suitcase: { x: 315, depth: 6.6, ...still, shown: 0 },
 });

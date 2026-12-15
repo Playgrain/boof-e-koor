@@ -31,7 +31,7 @@ export const search: SceneDef = {
   lamp: LAMP_HOME,
   lampFree: ['morning'],
   canWalk: [],
-  actors: { painter: person(START), uncle: nobody(), girl: nobody() },
+  actors: { painter: person(START), uncle: nobody(), girl: nobody(), nanny: nobody() },
   props: roomProps(),
   stains: [],
   hotspots: [

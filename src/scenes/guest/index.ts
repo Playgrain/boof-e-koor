@@ -18,6 +18,7 @@ export const guest: SceneDef = {
   actors: {
     painter: person(400, { facing: -1 }),
     uncle: nobody(),
+    nanny: nobody(),
     girl: person(178, { depth: 9, shadow: 0, visible: false }),
   },
   props,
@@ -52,7 +53,7 @@ export const guest: SceneDef = {
         // The lamp decides. What follows is dark, one sound, and hours.
         flag('eyesDrawn'), fade(1, 0.15), sound('blow'), view('room'), lamp(0, 0.1),
         actor('girl', { visible: false }), actor('painter', { x: 760, facing: -1, pose: 'sit' }),
-        prop('suitcase', { shown: 1 }), wait(4.5), sound('latch', 'sound.latch'), wait(5),
+        prop('suitcase', { shown: 1 }), prop('knife', { shown: 1, x: 572, lift: 98 }), wait(4.5), sound('latch', 'sound.latch'), wait(5),
         fade(0, 0.1), lamp(0.62, 4), wait(1.5), say('guest.morning'), actor('painter', { pose: 'stand' }), flag('morning'),
       ],
     },

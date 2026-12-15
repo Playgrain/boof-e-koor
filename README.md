@@ -4,7 +4,7 @@ A lonely painter makes the same picture every night. One night he sees it throug
 
 A short 2D adventure for the browser, with light puzzles about a lamp and its shadows. In English and Persian. Based on the novella by Sadegh Hedayat.
 
-**In development.** Part one, from the prologue to chapter 5, can be played.
+**In development.** The game can be played from the prologue to chapter 7.
 
 ## Content note
 

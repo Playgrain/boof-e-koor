@@ -9,7 +9,7 @@ export const prologue: SceneDef = {
   lamp: LAMP_HOME,
   lampFree: ['drawn'],
   canWalk: ['drawn'],
-  actors: { painter: person(SEAT.painter, { pose: 'sit' }), uncle: nobody(), girl: nobody() },
+  actors: { painter: person(SEAT.painter, { pose: 'sit' }), uncle: nobody(), girl: nobody(), nanny: nobody() },
   props: roomProps(),
   stains: [],
   hotspots: [{ id: 'table', label: 'thing.table', x: 540, y: 640, w: 210, h: 130 }],

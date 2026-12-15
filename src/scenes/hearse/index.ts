@@ -13,7 +13,7 @@ export const hearse: SceneDef = {
   lamp: LAMP_HOME,
   lampFree: ['buried', '!buried'], // the lamp belongs to the puzzle here
   canWalk: ['buried'],
-  actors: { painter: person(here.x), uncle: person(1340, { facing: -1 }), girl: nobody() },
+  actors: { painter: person(here.x), uncle: person(1340, { facing: -1 }), girl: nobody(), nanny: nobody() },
   props: roomProps(),
   stains: [],
   hotspots: [

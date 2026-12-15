@@ -3,6 +3,8 @@ import type { HotspotId, SceneId } from '../src/engine/types';
 import { World, type WorldEvent } from '../src/engine/world';
 import { solveLamp } from '../src/light/projection';
 import { BurialPuzzle } from '../src/puzzles/burial';
+import { TwinsPuzzle, WhichPuzzle } from '../src/puzzles/twins';
+import { GOODS, type WindowsPuzzle } from '../src/puzzles/windows';
 import { ANSWERS, openness, type EyesPuzzle } from '../src/puzzles/eyes';
 import { wrongShadow } from '../src/puzzles/road';
 import { pointAt } from '../src/puzzles/trace';
@@ -168,6 +170,41 @@ export const plays: Record<SceneId, (p: Player) => void> = {
     world.drag('jar', 800 - 2.46 * 235, 720); // turned by hand, almost to the front
     world.drag('sheet', 806, 425);
     p.until('the same eyes', () => !!world.story.flags.sameFace);
-    p.until('the end of part one', () => world.scene.id !== 'jar' || p.events.some((e) => e.type === 'title'));
+    p.until('part two', () => world.scene.id === 'windows');
+  },
+  windows(p) {
+    const { world } = p;
+    p.settle();
+    p.use('windows');
+    p.until('the street', () => world.puzzling);
+    const puzzle = world.puzzle as WindowsPuzzle;
+    world.press('stool');
+    expect(puzzle.found).toBe(0); // not in this window
+    world.press('turn');
+    const wrong = puzzle.goods.find((g) => g && g !== 'stool')!;
+    world.press(wrong);
+    expect(puzzle.found).toBe(0);
+    expect(puzzle.goods).not.toContain(wrong);
+    for (const good of GOODS) {
+      for (let i = 0; i < 12 && !(puzzle.side === 'seller' && puzzle.goods.includes(good)); i++) world.press('turn');
+      world.press(good);
+    }
+    expect(puzzle.found).toBe(GOODS.length);
+    p.until('the twins', () => world.scene.id === 'twins');
+  },
+  twins(p) {
+    const { world } = p;
+    p.settle();
+    p.use('nanny');
+    p.until('the play', () => world.puzzle instanceof TwinsPuzzle && world.puzzling);
+    const puzzle = world.puzzle as TwinsPuzzle;
+    puzzle.solve();
+    const [a, b] = puzzle.brothers.map((x) => x.x);
+    puzzle.brothers[0].x = 690;
+    world.drag('brother0', a + 4, 0);
+    world.drag('brother1', b - 4, 0);
+    p.until('which one', () => world.puzzle instanceof WhichPuzzle && world.puzzling);
+    world.press('second');
+    p.until('the end', () => world.scene.id !== 'twins' || p.events.some((e) => e.type === 'title'));
   },
 };

@@ -10,6 +10,8 @@ export interface Handle {
   w: number;
   h: number;
   kind: 'press' | 'drag';
+  /** Show the label as words on the screen. */
+  text?: boolean;
 }
 
 /**

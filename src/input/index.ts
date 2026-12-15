@@ -179,7 +179,10 @@ export class Input {
         this.buttons.set(id, b);
       }
       if (b.hidden) b.hidden = false;
-      if (b.getAttribute('aria-label') !== spot.label) b.setAttribute('aria-label', spot.label);
+      if (b.getAttribute('aria-label') !== spot.label) {
+        b.setAttribute('aria-label', spot.label);
+        if (b.classList.contains('text')) b.textContent = spot.label;
+      }
       const place = `calc(var(--u) * ${(spot.x - spot.w / 2).toFixed(1)})`;
       b.style.left = place;
       b.style.top = `calc(var(--u) * ${(spot.y - spot.h / 2).toFixed(1)})`;
@@ -211,6 +214,7 @@ export class Input {
     const handle = (): Handle | undefined => this.world.handles().find((h) => h.id === id);
     const draggable = handle()?.kind === 'drag';
     b.classList.toggle('drag', draggable);
+    b.classList.toggle('text', !!handle()?.text);
     b.onclick = () => this.world.press(id);
     if (!draggable) return;
     let before: Pt | null = null;

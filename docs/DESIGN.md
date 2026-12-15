@@ -322,3 +322,12 @@ Decisions made while building, newest milestone last. The brief above is otherwi
 - The ink is washed four times. The last time it fills the picture, which is the way home.
 - When he comes home, only four pen cases are left on the table.
 - The old man laughs once during the ride and once at the grave. Three laughs are used so far.
+
+### Milestone 4
+
+- **The second room is the first one, smaller.** Nearer side walls, a lower ceiling and two windows that are too high to look out of. It answers part of the question about the window: only the second room has any.
+- **The goods change only when he looks away.** A wrong choice leaves a gap on the cloth until the next look. In the other window one more bundle hangs at the butcher's after every look.
+- **The drawing** of her eyes hangs between the two windows once the things are back.
+- **The brother who comes out** is cut as a bent old man, and his shadow is the owl. No text mentions it.
+- **The nanny** stands straight and casts her own shadow. She is the only one in part two who does. Her "uncle" for the second playthrough is written, and waits for the flag `again`.
+- The old man laughs once in each chapter. Five laughs are used so far.

@@ -15,7 +15,7 @@ export const jar: SceneDef = {
   lamp: LAMP_HOME,
   lampFree: ['!sameFace'],
   canWalk: ['!sameFace'],
-  actors: { painter: person(SEAT.painter - 60), uncle: nobody(), girl: nobody() },
+  actors: { painter: person(SEAT.painter - 60), uncle: nobody(), girl: nobody(), nanny: nobody() },
   props,
   stains: [],
   hotspots: [
@@ -36,7 +36,7 @@ export const jar: SceneDef = {
         say('jar.same'), wait(0.6), say('jar.older'), ambience(null), sound('phraseB'), wait(1),
         // Only smoke. It takes the room first.
         fade(1, 1.4), view('smoke'), fade(0, 3), wait(4), say('jar.smoke'), wait(3), say('jar.room'), wait(6),
-        fade(1, 5), lamp(0, 0.1), wait(1.5), card('card.end'), goto('title'),
+        fade(1, 5), lamp(0, 0.1), wait(1.5), goto('windows'),
       ],
     },
   ],

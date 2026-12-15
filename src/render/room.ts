@@ -2,9 +2,11 @@ import { COLORS, SCENE_W, WALK, WALL_BASE_Y, WALL_DEPTH } from '../config';
 import type { Actor, ActorId, Pose, Story } from '../engine/types';
 import type { World } from '../engine/world';
 import { floorY, project, type LightPoint } from '../light/projection';
+import { DRAWING, WALLS, WINDOWS } from '../scenes/sickroom';
 import { OPENING, SHELF_Y, STEPS } from '../scenes/room';
-import { POSE_HEIGHT, guestShape, oldManShape, owl, painterShape, penCase, things } from '../shapes/figures';
+import { POSE_HEIGHT, guestShape, nannyShape, oldManShape, owl, painterShape, penCase, things } from '../shapes/figures';
 import { ellipse, type Shape } from '../shapes/geometry';
+import { HER, drawEyes } from './eyes';
 import { faint, fog, glow, pathOf, mix, waver, type Ctx } from './tools';
 
 const { dark, wall, fog: mist, paper } = COLORS;
@@ -39,6 +41,7 @@ const second = (x: number, t: number): boolean => Math.floor(t / WALK.stride) % 
 const bodyOf = (id: ActorId, actor: Actor, t: number): Shape => {
   const pose: Pose = actor.pose;
   if (id === 'girl') return guestShape(pose);
+  if (id === 'nanny') return nannyShape(pose === 'walk' && second(actor.x, t) ? 'stand' : pose);
   return id === 'painter' ? painterShape(pose, second(actor.x, t)) : oldManShape(pose, second(actor.x, t));
 };
 
@@ -53,9 +56,11 @@ export const pile = (count: number): { x: number; lift: number; shape: Shape }[]
 export function drawRoom(g: Ctx, world: World, plaster: HTMLCanvasElement, options: RoomOptions): void {
   const t = world.time;
   const { props, actors, story } = world;
+  const small = !!world.scene.small && !options.title;
+  const day = !!world.scene.day && !options.title;
   const shake = options.calm ? 0.25 : 1;
-  const strength = world.lamp.lit * (1 + waver(t) * 0.045 * shake);
-  const lamp: LightPoint = { x: world.lamp.x + waver(t * 0.8, 4) * 1.3 * shake, depth: world.lamp.depth };
+  const strength = day ? 0.92 : world.lamp.lit * (1 + waver(t) * 0.045 * shake);
+  const lamp: LightPoint = { x: world.lamp.x + (day ? 0 : waver(t * 0.8, 4) * 1.3 * shake), depth: world.lamp.depth };
 
   // The wall, lit from the floor
   g.fillStyle = dark;
@@ -67,14 +72,16 @@ export function drawRoom(g: Ctx, world: World, plaster: HTMLCanvasElement, optio
   light.addColorStop(0.22, mix(dark, mist, 0.94 * strength));
   light.addColorStop(0.55, mix(dark, wall, strength));
   light.addColorStop(1, mix(dark, wall, 0.18 * strength));
-  g.fillStyle = light;
+  g.fillStyle = day ? mix(wall, mist, 0.86) : light;
   g.fillRect(0, 0, SCENE_W, WALL_BASE_Y);
   g.globalAlpha = 0.9 * strength;
   g.drawImage(plaster, 0, 0, SCENE_W, WALL_BASE_Y);
   g.globalAlpha = 1;
 
   if (!options.title) {
-    if (props.stool.shown > 0) drawStain(g, world, options.contrast);
+    if (small) drawWindows(g, day);
+    if (small && props.drawing.shown > 0) drawDrawing(g);
+    if (props.stool.shown > 0 && !small) drawStain(g, world, options.contrast);
     drawDoor(g, props.door.x, props.door.open, options.calm ? 0 : t, strength);
   }
 
@@ -95,6 +102,7 @@ export function drawRoom(g: Ctx, world: World, plaster: HTMLCanvasElement, optio
     // Shadows do not lie. Nobody in the game ever mentions this.
     add(owl(POSE_HEIGHT[actors.painter.pose], world.owlGlance), actors.painter, actors.painter.shadow);
     add(owl(POSE_HEIGHT[actors.uncle.pose]), actors.uncle, actors.uncle.shadow);
+    if (actors.nanny.visible) add(bodyOf('nanny', actors.nanny, t), actors.nanny, actors.nanny.shadow * 0.9, actors.nanny.facing);
   }
   castOnWall(g, casters, lamp, strength, t * shake);
 
@@ -108,7 +116,8 @@ export function drawRoom(g: Ctx, world: World, plaster: HTMLCanvasElement, optio
     }
   }
 
-  drawFloor(g, lamp, strength, casters);
+  drawFloor(g, lamp, day ? 0.2 : strength, casters);
+  if (small) drawSides(g, strength);
 
   // Things and people, the farthest first
   const items: { depth: number; draw: () => void }[] = [];
@@ -128,9 +137,9 @@ export function drawRoom(g: Ctx, world: World, plaster: HTMLCanvasElement, optio
       items.push({ depth: props.bed.depth, draw: () => sheet(g, props.bed.x, floorY(props.bed.depth), strength) });
     }
     if (props.jar.shown > 0) items.push({ depth: props.jar.depth, draw: () => silhouette(g, things.jar, props.jar.x, floorY(props.jar.depth) - props.jar.lift, lamp, strength * 1.3, 1) });
-    if (story.flags.morning && !props.jar.shown) put(things.knife, { x: props.table.x + 32, depth: 5.9, lift: 46 + Math.ceil(story.cases / 2) * 7.4 });
+    if (props.knife.shown > 0) put(things.knife, props.knife);
     if (props.suitcase.shown > 0) put(things.suitcase, props.suitcase);
-    for (const id of ['painter', 'uncle', 'girl'] as const) {
+    for (const id of ['painter', 'uncle', 'girl', 'nanny'] as const) {
       const a = actors[id];
       if (!a.visible) continue;
       put(bodyOf(id, a, t), a, a.facing);
@@ -145,7 +154,7 @@ export function drawRoom(g: Ctx, world: World, plaster: HTMLCanvasElement, optio
       }
     }
   }
-  items.push({ depth: lamp.depth, draw: () => drawLamp(g, world, t, options.calm) });
+  if (!day) items.push({ depth: lamp.depth, draw: () => drawLamp(g, world, t, options.calm) });
   items.sort((a, b) => b.depth - a.depth).forEach((i) => i.draw());
 
   drawGlows(g, world, options.glows);
@@ -347,6 +356,55 @@ function drawSteps(g: Ctx, shown: number): void {
   }
   g.stroke();
   g.restore();
+}
+
+/** Two windows, too high to look out of without standing on something. */
+function drawWindows(g: Ctx, day: boolean): void {
+  for (const { x, y } of WINDOWS) {
+    const [w, h] = [92, 116];
+    g.fillStyle = dark;
+    g.fillRect(x - w / 2 - 8, y - h / 2 - 8, w + 16, h + 16);
+    g.fillStyle = day ? mix(mist, paper, 0.5) : mix(dark, mist, 0.35);
+    g.fillRect(x - w / 2, y - h / 2, w, h);
+    if (day) glow(g, x, y + 30, 210, paper, 0.16);
+    g.fillStyle = dark;
+    for (const bar of [-0.17, 0.17]) g.fillRect(x + bar * w - 2, y - h / 2, 4, h);
+    g.fillRect(x - w / 2, y - 3, w, 5);
+  }
+}
+
+/** Her eyes, pinned to the wall between the windows. */
+function drawDrawing(g: Ctx): void {
+  const { x, y } = DRAWING;
+  g.fillStyle = faint(dark, 0.5);
+  g.fillRect(x - 60, y - 26, 126, 60);
+  g.fillStyle = mix(mist, paper, 0.6);
+  g.fillRect(x - 63, y - 30, 126, 60);
+  drawEyes(g, x, y, 0.24, HER, { parts: 3, open: 1, alive: false, ink: 0.8 });
+}
+
+/** The side walls and the ceiling have come nearer. */
+function drawSides(g: Ctx, strength: number): void {
+  const [top, low] = [64, 1000];
+  for (const [corner, edge] of [[WALLS.left, 0], [WALLS.right, SCENE_W]]) {
+    g.fillStyle = mix(dark, wall, 0.5 * strength);
+    g.beginPath();
+    g.moveTo(corner, 0);
+    g.lineTo(corner, WALL_BASE_Y);
+    g.lineTo(edge, low);
+    g.lineTo(edge, 0);
+    g.fill();
+    g.strokeStyle = faint(dark, 0.8);
+    g.lineWidth = 2.5;
+    g.stroke();
+  }
+  g.fillStyle = mix(dark, wall, 0.24 * strength);
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(WALLS.left, top);
+  g.lineTo(WALLS.right, top);
+  g.lineTo(SCENE_W, 0);
+  g.fill();
 }
 
 function drawDoor(g: Ctx, x: number, open: number, t: number, strength: number): void {

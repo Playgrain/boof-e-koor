@@ -4,8 +4,10 @@ import { drawBurial, drawRide, drawWash } from './burial';
 import { drawEyesView } from './eyes';
 import { drawJar, drawSmoke } from './jar';
 import { drawCase, drawOpening } from './picture';
+import { drawPlay } from './play';
 import { drawRoad } from './road';
 import { drawGlows, drawRoom } from './room';
+import { drawWindow } from './window';
 import { owl } from '../shapes/figures';
 import { faint, makeGrain, mix, pathOf, makePlaster, type Ctx } from './tools';
 
@@ -49,6 +51,8 @@ export class Renderer {
     else if (world.view === 'wash' && !look.title) drawWash(g, world, look.calm);
     else if (world.view === 'jar' && !look.title) drawJar(g, world, look.calm);
     else if (world.view === 'smoke' && !look.title) drawSmoke(g, world, look.calm);
+    else if (world.view === 'window' && !look.title) drawWindow(g, world, look.calm);
+    else if (world.view === 'play' && !look.title) drawPlay(g, world, look.calm);
     else if (world.scene.place === 'burial' && !look.title) {
       drawBurial(g, world, look.calm);
       drawGlows(g, world, look.glows);

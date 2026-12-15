@@ -1,6 +1,6 @@
 import type { AmbienceName, SoundName } from '../engine/types';
 import type { ThroatName } from './laugh';
-import { bed, blow, bolt, door, join, knock, latch, laugh, dig, splash, makeRoom, match, noise, paper, phrase } from './voices';
+import { bed, blow, bolt, door, join, knock, latch, laugh, dig, splash, hiss, makeRoom, match, noise, paper, phrase } from './voices';
 
 /** Nothing exists until start() is called from the first input of the player. */
 export class Sound {
@@ -80,7 +80,7 @@ export class Sound {
     if (name === 'phraseA' || name === 'phraseB' || name === 'phraseC') phrase(ctx, this.dry, at, name);
     // He is close. Almost no room around the voice.
     else if (name === 'laugh') laugh(ctx, this.near, at, this.throat);
-    else ({ knock, door, join, bolt, paper, latch, blow, match, dig, splash })[name](ctx, this.dry, at);
+    else ({ knock, door, join, bolt, paper, latch, blow, match, dig, splash, hiss })[name](ctx, this.dry, at);
   }
 
   ambience(name: AmbienceName | null): void {

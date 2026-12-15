@@ -296,6 +296,43 @@ const chapters = {
     await wait(3000 / Number(speed));
     await shot('smoke-late');
   },
+  async windows() {
+    await until((s) => s.scene === 'windows' && s.free, 'the sickroom');
+    await shot('sickroom');
+    await use('windows');
+    await until((s) => s.puzzling, 'the street');
+    await wait(700);
+    await shot('butcher');
+    for (const good of ['stool', 'flask', 'drawing', 'knife', 'jar']) {
+      for (let i = 0; i < 12; i++) {
+        if (await page.evaluate((n) => { const p = window.koor.world.puzzle; return p.side === 'seller' && p.goods.includes(n); }, good)) break;
+        await press('handle:turn');
+        await wait(650);
+        if (i === 0) await shot(`look-${good}`);
+      }
+      await press(`handle:${good}`);
+      await wait(250);
+    }
+    await wait(1300 / Number(speed));
+    await shot('seller-looks');
+  },
+  async twins() {
+    await until((s) => s.scene === 'twins' && s.free, 'the night');
+    await shot('night');
+    await use('nanny');
+    await until((s) => s.puzzling, 'the play');
+    await shot('play');
+    const goals = await page.evaluate(() => { const w = window.koor.world; const b = w.puzzle.brothers; const k = b.map((x) => x.x); w.puzzle.solve(); const g = b.map((x) => x.x); b.forEach((x, i) => (x.x = k[i])); return w.handles().map((h, i) => ({ x: g[i], y: h.y })); });
+    await pull('brother0', goals[0]);
+    await shot('play-one');
+    await pull('brother1', goals[1]);
+    await wait(700);
+    await shot('play-both');
+    await until((s) => s.puzzling && s.flags.oneBack, 'which one');
+    await wait(400);
+    await shot('which');
+    await press('handle:second');
+  },
 };
 
 try {
