@@ -301,7 +301,7 @@ const chapters = {
     await use('jar');
     await until((s) => s.puzzling, 'the jar');
     await shot('jar-start');
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 40; i++) {
       const turn = await page.evaluate(() => window.koor.world.puzzle.turn);
       if (Math.abs(turn) < 0.05) break;
       if (mode === 'keys') {

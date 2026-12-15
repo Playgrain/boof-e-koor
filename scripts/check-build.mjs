@@ -28,6 +28,15 @@ page.on('pageerror', (e) => problems.push(e.message));
 await page.goto(url);
 await page.waitForSelector('[data-key="title.begin"]');
 console.log('fonts loaded:', await page.evaluate(() => [...document.fonts].map((f) => `${f.family} ${f.status}`).join(', ')));
+// The icon is the only picture. It must be found from a subfolder too.
+await page.tap('[data-key="menu.settings"]');
+await page.tap('[data-key="title.credits"]');
+await page.waitForTimeout(400);
+const icon = await page.evaluate(() => document.querySelector('#screen img')?.naturalWidth ?? 0);
+console.log('icon in the credits:', icon > 0);
+if (!icon) process.exitCode = 1;
+await page.tap('[data-key="menu.back"]');
+await page.tap('[data-key="menu.back"]');
 await page.tap('[data-key="title.begin"]');
 await page.tap('[data-key="light.done"]');
 await page.tap('[data-key="note.continue"]');

@@ -2,7 +2,7 @@
 
 A short, frightening 2D browser game by Playgrain, based on Sadegh Hedayat's novella. The full brief, with later decisions at its end, is `docs/DESIGN.md`. Read it before changing story, puzzles or mood, and update it when the design changes.
 
-Status: milestone 6 of 7 (complete and polished). On 2026-12-16 the user asked to build the remaining milestones without stopping, with a commit and push after each.
+Status: all 7 milestones are built. Open: the user has not played milestones 3 to 7 yet, the Persian needs a native review, the choice between the three laughs, and the license (ask, do not choose one).
 
 ## Commands
 
@@ -54,4 +54,4 @@ World rules: shadows that fit become true. Shadows do not lie: the painter and e
 - Lines are short, calm and plain. No exclamation marks. Every key exists in both languages. The Persian still needs a native review.
 - At most one background sound per scene, and at most 8 laughs in the whole game (7 used).
 - No runtime dependencies, no network requests, no audio or image files except the icon.
-- Push to `main` (private repository, GitHub account `anvari1313`) after each milestone. No deploy until asked.
+- Push to `main` (private repository, GitHub account `anvari1313`) after each milestone. `.github/workflows/pages.yml` publishes to GitHub Pages and only runs when started by hand. Never start it unless asked.

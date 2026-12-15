@@ -349,3 +349,8 @@ Decisions made while building, newest milestone last. The brief above is otherwi
 - **Second playthrough:** nine pen cases instead of seven, the door stands slightly open in the prologue, there are already footprints on the road, and the nanny says "uncle" once. Nothing mentions it.
 - **One tap too many** after a line no longer makes the painter walk away. On the road it counted as a wrong choice.
 - **Removal pass:** two unused lines of text were deleted. No unused code was found.
+
+### Milestone 7
+
+- **Publishing is manual.** The workflow runs all checks, builds and publishes, and only starts by hand. It has not been run.
+- **Still open:** the license, a native review of the Persian, and the choice between the three laughs.
