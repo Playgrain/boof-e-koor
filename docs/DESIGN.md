@@ -331,3 +331,13 @@ Decisions made while building, newest milestone last. The brief above is otherwi
 - **The brother who comes out** is cut as a bent old man, and his shadow is the owl. No text mentions it.
 - **The nanny** stands straight and casts her own shadow. She is the only one in part two who does. Her "uncle" for the second playthrough is written, and waits for the flag `again`.
 - The old man laughs once in each chapter. Five laughs are used so far.
+
+### Milestone 5
+
+- **The river is the picture, seen from inside.** The player walks in the landscape itself. Cypress, stream and girl stand at different distances, so they only form the picture from one place, and the old man is the part that is missing. Whoever makes it right is standing where he sits. Then the land closes until it is as large as a pen case.
+- **The disguise** can be tried in any order, but the back only bends once the cloak and the scarf are on. The shadow was the owl before he touched them.
+- **Through the gap** there is a tired woman alone with a lamp, and a chair against the inside of the door. He takes the chair as proof against her. No text corrects him. Unlike the girl of part one, whose outline she shares, she has a shadow.
+- **The player never presses anything to hurt her.** The last action is the word "Laugh". Then the door opens, the lamp goes out, something small falls, and time has passed.
+- **The window question is settled: the open door.** The first room still has no window, as the game has insisted since chapter 1. He sees the old man leave through the door.
+- **Dawn has no chapter card**, because it is the same night. It is saved like a chapter.
+- Seven laughs are used: the picture, the ride, the grave, the street, the play, the other door and the mirror. The last two are his own.

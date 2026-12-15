@@ -171,6 +171,26 @@ const NANNY: Record<'stand' | 'walk' | 'sit', Shape> = {
 };
 export const nannyShape = (pose: Pose): Shape => NANNY[pose === 'sit' || pose === 'walk' ? pose : 'stand'];
 
+const CLOAKED: Shape = [
+  outline([[-38, 0, 1], [-37, -50], [-35, -104], [-30, -142], [-17, -159], [-6, -164], [8, -164], [20, -155], [30, -138], [34, -100], [36, -48], [39, 0, 1]], 171),
+  ...PAINTER.stand.slice(1, 3),
+  outline([[12, -6, 1], [44, -3], [45, 0, 1], [10, 0, 1]], 172),
+];
+/** On the hook (y = 0 at the top), and around the head. */
+export const disguise = {
+  cloak: [outline([[-12, 0, 1], [12, 0, 1], [34, 30], [42, 110], [50, 206, 1], [18, 214], [-14, 208], [-46, 212, 1], [-40, 110], [-32, 30]], 173, 1.4)] as Shape,
+  scarf: [outline([[-7, 0, 1], [7, 0, 1], [13, 50], [17, 150, 1], [3, 154], [-2, 70], [-8, 128], [-20, 124, 1], [-14, 50]], 174, 1)] as Shape,
+  worn: [...turban(4, -183, 175).slice(1), beard(4, -183, 176)] as Shape,
+};
+export const cloakedShape = (scarf: boolean): Shape => (scarf ? CLOAKED_SCARF : CLOAKED);
+const CLOAKED_SCARF: Shape = [...CLOAKED, ...disguise.worn];
+
+/** The painter as he stands before a mirror. */
+export const facingShape: Shape = [
+  outline([[-40, 0, 1], [-43, -60], [-42, -118], [-34, -146], [-12, -158], [-9, -172], [9, -172], [12, -158], [34, -146], [42, -118], [43, -60], [40, 0, 1]], 177),
+  ellipse(0, -187, 14, 18, 178),
+];
+
 /** A woman in a long dress, with one arm raised. */
 const dancer: Shape = [
   outline([[-54, 0, 1], [-40, -40], [-20, -84], [-15, -108], [-19, -132], [-8, -146], [7, -147], [17, -134], [14, -108], [22, -82], [44, -42], [62, 0, 1]], 151),

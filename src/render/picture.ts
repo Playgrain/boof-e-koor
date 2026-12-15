@@ -66,7 +66,7 @@ const strokeBend = (y: number): number => {
 };
 
 /** The pen case on the table, seen from above, while he draws. */
-export function drawCase(g: Ctx, world: World): void {
+export function drawCase(g: Ctx, world: World, empty = false): void {
   const t = world.time;
   const light = 1 + waver(t) * 0.03;
   g.fillStyle = dark;
@@ -92,7 +92,7 @@ export function drawCase(g: Ctx, world: World): void {
   const trace = world.trace;
   const round = trace?.round ?? lastRound;
   lastRound = round;
-  const reached = trace ? trace.stroke : STROKES.length;
+  const reached = empty ? -1 : trace ? trace.stroke : STROKES.length;
   g.save();
   g.beginPath();
   g.rect(184, 264, 1232, 372);

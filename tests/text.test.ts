@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Action } from '../src/engine/types';
 import { scenes } from '../src/scenes';
 import { en } from '../src/text/en';
 import { fa } from '../src/text/fa';
@@ -16,6 +17,14 @@ describe('text', () => {
       expect(spoken, id).not.toContain('!');
       expect(spoken.split(/\s+/).length, id).toBeLessThan(160);
     }
+  });
+
+  it('needs fewer than 1,500 words for the whole game', () => {
+    const steps = (run: Action[]): Action[] => run.flatMap((a) => (a.do === 'when' ? steps(a.run) : [a]));
+    const said = Object.values(scenes).flatMap((s) => s.triggers).flatMap((t) => steps(t.run)).flatMap((a) => (a.do === 'say' ? [a.key] : []));
+    const words = [...new Set(said)].map((k) => en[k]).join(' ').split(/\s+/).length;
+    expect(words).toBeGreaterThan(400);
+    expect(words).toBeLessThan(1500);
   });
 
   it('uses the laugh sparingly', () => {

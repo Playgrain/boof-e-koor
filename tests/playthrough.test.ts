@@ -19,6 +19,18 @@ describe('playthrough', () => {
     expect(p.events.filter((e) => e.type === 'sound' && e.name === 'laugh').length).toBeLessThanOrEqual(8);
   });
 
+  it('lets the picture begin again', () => {
+    const p = new Player();
+    p.world.load('dawn');
+    p.settle();
+    p.use('door');
+    p.use('table');
+    p.world.press('draw');
+    p.until('the title', () => p.events.some((e) => e.type === 'title'));
+    expect(p.events.some((e) => e.type === 'sound' && e.name === 'owl')).toBe(false);
+    expect(p.said('prologue.same')).toBe(true);
+  });
+
   it('can start every chapter directly', () => {
     for (const id of sceneOrder) {
       const p = new Player();

@@ -2,7 +2,7 @@
 
 A short, frightening 2D browser game by Playgrain, based on Sadegh Hedayat's novella. The full brief, with later decisions at its end, is `docs/DESIGN.md`. Read it before changing story, puzzles or mood, and update it when the design changes.
 
-Status: milestone 4 of 7 (prologue to chapter 7). On 2026-12-16 the user asked to build the remaining milestones without stopping, with a commit and push after each.
+Status: milestone 5 of 7 (the whole story, from the prologue to both endings). On 2026-12-16 the user asked to build the remaining milestones without stopping, with a commit and push after each.
 
 ## Commands
 
@@ -50,6 +50,6 @@ World rules: shadows that fit become true. Shadows do not lie: the painter and e
 
 - Only the palette in `config.ts` and tones between its colors. Blue-violet is for the flower and the eyes only.
 - Lines are short, calm and plain. No exclamation marks. Every key exists in both languages. The Persian still needs a native review.
-- At most one background sound per scene, and at most 8 laughs in the whole game (5 used).
+- At most one background sound per scene, and at most 8 laughs in the whole game (7 used).
 - No runtime dependencies, no network requests, no audio or image files except the icon.
 - Push to `main` (private repository, GitHub account `anvari1313`) after each milestone. No deploy until asked.

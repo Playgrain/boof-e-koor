@@ -191,8 +191,8 @@ export class World {
     else if (id === 'lamp') this.moveLamp(x, depthAtY(Math.min(floorY(LAMP.minDepth), y + 34)));
   }
 
-  touch(): void {
-    if (this.puzzling) this.puzzle!.touch();
+  touch(x = 0, y = 0): void {
+    if (this.puzzling) this.puzzle!.touch(x, y);
   }
 
   holdPen(on: boolean): void {
@@ -478,6 +478,7 @@ export class World {
     for (const name of puzzle.sounds.splice(0)) this.emit({ type: 'sound', name });
     if (puzzle.progress !== this.puzzleProgress) this.idle = 0;
     this.puzzleProgress = puzzle.progress;
+    if (puzzle.done && puzzle.flag) this.story.flags[puzzle.flag] = true;
     return puzzle.done;
   }
 

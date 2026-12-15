@@ -11,12 +11,12 @@ const { dark, wall, fog: mist, paper } = COLORS;
 const MAN = 200;
 
 /** A shadow with the soft edge of a real flame. */
-function cast(g: Ctx, shape: Shape, x: number, y: number, scale: number, sway: number): void {
+export function cast(g: Ctx, shape: Shape, x: number, y: number, scale: number, sway: number, wide = 1): void {
   const path = pathOf(shape);
   for (let i = 0; i < 5; i++) {
     g.save();
     g.translate(x + (i - 2) * 2.4 + sway, y);
-    g.scale(scale, scale);
+    g.scale(scale * wide, scale);
     g.fillStyle = faint(dark, 0.36);
     g.fill(path);
     g.restore();

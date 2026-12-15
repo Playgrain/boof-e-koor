@@ -1,10 +1,13 @@
 import { COLORS, MAX_DPR, SCENE_H, SCENE_W, WALL_BASE_Y } from '../config';
 import type { World } from '../engine/world';
 import { drawBurial, drawRide, drawWash } from './burial';
+import { drawCorridor, drawGap } from './corridor';
 import { drawEyesView } from './eyes';
 import { drawJar, drawSmoke } from './jar';
+import { drawLeaving, drawMirror } from './mirror';
 import { drawCase, drawOpening } from './picture';
 import { drawPlay } from './play';
+import { drawRiver } from './river';
 import { drawRoad } from './road';
 import { drawGlows, drawRoom } from './room';
 import { drawWindow } from './window';
@@ -53,7 +56,15 @@ export class Renderer {
     else if (world.view === 'smoke' && !look.title) drawSmoke(g, world, look.calm);
     else if (world.view === 'window' && !look.title) drawWindow(g, world, look.calm);
     else if (world.view === 'play' && !look.title) drawPlay(g, world, look.calm);
-    else if (world.scene.place === 'burial' && !look.title) {
+    else if (world.view === 'river' && !look.title) drawRiver(g, world, look.calm);
+    else if (world.view === 'gap' && !look.title) drawGap(g, world, look.calm);
+    else if (world.view === 'mirror' && !look.title) drawMirror(g, world, look.calm);
+    else if (world.view === 'leaving' && !look.title) drawLeaving(g, world, look.calm);
+    else if (world.view === 'empty' && !look.title) drawCase(g, world, true);
+    else if (world.scene.place === 'corridor' && !look.title) {
+      drawCorridor(g, world, this.plaster, look.calm);
+      drawGlows(g, world, look.glows);
+    } else if (world.scene.place === 'burial' && !look.title) {
       drawBurial(g, world, look.calm);
       drawGlows(g, world, look.glows);
     } else if (world.scene.place === 'road' && !look.title) {

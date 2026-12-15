@@ -3,6 +3,8 @@ import type { HotspotId, SceneId } from '../src/engine/types';
 import { World, type WorldEvent } from '../src/engine/world';
 import { solveLamp } from '../src/light/projection';
 import { BurialPuzzle } from '../src/puzzles/burial';
+import { LaughPuzzle, type DisguisePuzzle } from '../src/puzzles/disguise';
+import { PLACE, type RiverPuzzle } from '../src/puzzles/river';
 import { TwinsPuzzle, WhichPuzzle } from '../src/puzzles/twins';
 import { GOODS, type WindowsPuzzle } from '../src/puzzles/windows';
 import { ANSWERS, openness, type EyesPuzzle } from '../src/puzzles/eyes';
@@ -205,6 +207,53 @@ export const plays: Record<SceneId, (p: Player) => void> = {
     world.drag('brother1', b - 4, 0);
     p.until('which one', () => world.puzzle instanceof WhichPuzzle && world.puzzling);
     world.press('second');
-    p.until('the end', () => world.scene.id !== 'twins' || p.events.some((e) => e.type === 'title'));
+    p.until('the river', () => world.scene.id === 'river');
+  },
+  river(p) {
+    const { world } = p;
+    p.until('the river', () => world.puzzling);
+    const puzzle = world.puzzle as RiverPuzzle;
+    world.drag('self', 300, 700); // the wrong side
+    for (let i = 0; i < 60; i++) p.tick();
+    expect(puzzle.settled).toBe(0);
+    world.touch(PLACE.x + 12, PLACE.y - 8); // he walks there by himself
+    p.until('the other door', () => world.scene.id === 'other');
+  },
+  other(p) {
+    const { world } = p;
+    p.settle();
+    p.use('cloak');
+    expect(world.puzzling).toBe(false); // not before he has looked
+    p.use('door');
+    expect(world.story.flags.looked).toBe(true);
+    p.use('cloak');
+    const puzzle = world.puzzle as DisguisePuzzle;
+    world.drag('lamp', 474, 0);
+    for (let i = 0; i < 60; i++) p.tick();
+    expect(puzzle.settled).toBe(0); // the shadow is in its place, but it is not his yet
+    expect(world.handles().map((h) => h.id)).not.toContain('back');
+    for (const id of ['scarf', 'cloak', 'back']) world.press(id);
+    p.until('one thing left', () => world.puzzle instanceof LaughPuzzle && world.puzzling);
+    expect(world.hotspots()).toEqual([]);
+    expect(world.handles().map((h) => h.id)).toEqual(['laugh']);
+    world.press('laugh');
+    p.until('the mirror', () => world.scene.id === 'mirror');
+  },
+  mirror(p) {
+    const { world } = p;
+    p.until('the mirror', () => world.puzzling);
+    world.drag('lamp', 700, 760);
+    p.until('dawn', () => world.scene.id === 'dawn');
+  },
+  dawn(p) {
+    const { world } = p;
+    p.settle();
+    p.use('table');
+    expect(world.puzzling).toBe(false); // first he sees who leaves
+    p.use('door');
+    p.use('table');
+    world.press('down');
+    p.until('the end', () => p.events.some((e) => e.type === 'title'));
+    expect(p.events.some((e) => e.type === 'sound' && e.name === 'owl')).toBe(true);
   },
 };

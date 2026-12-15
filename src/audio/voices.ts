@@ -103,6 +103,42 @@ export function dig(ctx: BaseAudioContext, out: AudioNode, at: number): void {
   }
 }
 
+/** Something small and hard falls on stone, and lies still. */
+export function drop(ctx: BaseAudioContext, out: AudioNode, at: number): void {
+  [0, 0.21, 0.33, 0.39].forEach((offset, i) => {
+    const start = at + offset;
+    for (const [frequency, level] of [[1460, 0.11], [2380, 0.06], [3710, 0.025]]) {
+      const ring = ctx.createOscillator();
+      ring.frequency.value = frequency * (1 + i * 0.006);
+      ring.connect(envelope(ctx, start, 0.002, level * 0.55 ** i, 0.3)).connect(out);
+      ring.start(start);
+      ring.stop(start + 0.5);
+    }
+  });
+}
+
+/** One owl, far away. A short breath, then a long one. */
+export function owl(ctx: BaseAudioContext, out: AudioNode, at: number): void {
+  for (const [offset, length, level] of [[0, 0.34, 0.12], [0.85, 1.25, 0.2]]) {
+    const start = at + offset;
+    const voice = ctx.createOscillator();
+    voice.frequency.setValueAtTime(330, start);
+    voice.frequency.linearRampToValueAtTime(372, start + length * 0.25);
+    voice.frequency.linearRampToValueAtTime(338, start + length);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(level, start + length * 0.3);
+    g.gain.linearRampToValueAtTime(level * 0.7, start + length * 0.7);
+    g.gain.linearRampToValueAtTime(0, start + length);
+    voice.connect(g).connect(out);
+    voice.start(start);
+    voice.stop(start + length + 0.05);
+    const air = ctx.createGain();
+    air.gain.value = 0.12;
+    noise(ctx, start, length).connect(filter(ctx, 'bandpass', 520, 3)).connect(air).connect(g);
+  }
+}
+
 /** Scales over stone, coming nearer, and then not. */
 export function hiss(ctx: BaseAudioContext, out: AudioNode, at: number): void {
   const g = ctx.createGain();
@@ -301,6 +337,33 @@ export function bed(ctx: BaseAudioContext, name: AmbienceName): { out: GainNode;
     wing.connect(filter(ctx, 'bandpass', 900, 0.8)).connect(level).connect(out);
     wing.start(now);
     running.push(wing);
+  } else if (name === 'hum') {
+    // A tired voice behind wood. Four notes that go down, and a pause.
+    source.stop(now);
+    const loop = 13;
+    const song: [Degree, number, number][] = [['g', 0.5, 2.2], ['aKoron', 3, 1.4], ['g', 4.6, 1.2], ['f', 6, 1.6], ['eKoron', 7.8, 2.8]];
+    const rate = ctx.sampleRate;
+    const buffer = ctx.createBuffer(1, rate * loop, rate);
+    const data = buffer.getChannelData(0);
+    for (const [degree, start, length] of song) {
+      const frequency = 293.66 * 2 ** (DASHTI[degree] / 1200);
+      let phase = 0;
+      for (let i = 0; i < length * rate; i++) {
+        const t = i / rate;
+        const vibrato = 1 + 0.006 * Math.sin(t * 2 * Math.PI * 4.6) * Math.min(1, t);
+        phase += (2 * Math.PI * frequency * vibrato) / rate;
+        const swell = Math.sin(Math.PI * Math.min(1, t / length)) ** 0.7;
+        data[Math.floor(start * rate) + i] += (Math.sin(phase) + Math.sin(phase * 2) * 0.22 + Math.sin(phase * 3) * 0.06) * swell * 0.5;
+      }
+    }
+    const voice = ctx.createBufferSource();
+    voice.buffer = buffer;
+    voice.loop = true;
+    const level = ctx.createGain();
+    level.gain.value = 0.085;
+    voice.connect(filter(ctx, 'lowpass', 620)).connect(level).connect(out);
+    voice.start(now);
+    running.push(voice);
   } else if (name === 'cart') {
     // Wheels on gravel, with the slow limp of an old horse.
     const gravel = filter(ctx, 'bandpass', 460, 0.8);

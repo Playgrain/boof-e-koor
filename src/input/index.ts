@@ -64,7 +64,7 @@ export class Input {
     (document.activeElement as HTMLElement | null)?.blur();
     this.lastFocus = null;
     if (this.world.line) this.continue();
-    else if (this.world.puzzling) this.world.touch();
+    else if (this.world.puzzling) this.world.touch(...this.pointer);
     else if (this.world.trace) {
       this.drawing = true;
       this.world.draw(this.pointer);
@@ -150,8 +150,10 @@ export class Input {
       if (this.direction() !== 0) world.steer(this.direction());
       const handle = this.focusedHandle;
       if (handle && !world.line) {
-        const dx = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'));
-        const dy = Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp'));
+        // In a puzzle nobody walks, so the letters move things as well.
+        const down = (arrow: string, letter: string): number => Number(keys.has(arrow) || (world.puzzling && keys.has(letter)));
+        const dx = down('ArrowRight', 'KeyD') - down('ArrowLeft', 'KeyA');
+        const dy = down('ArrowDown', 'KeyS') - down('ArrowUp', 'KeyW');
         // Slow at first, so that small corrections are possible.
         this.held = dx || dy ? this.held + dt : 0;
         const speed = 24 + Math.min(1, this.held / 0.9) * 190;

@@ -30,7 +30,7 @@ export const twins: SceneDef = {
         flag('oneBack'), fade(0, 2.5), wait(1.2), say('twins.one'), wait(1), sound('laugh', 'sound.laughNear'), wait(3.8),
         say('twins.which'), puzzle('which'), wait(0.4), say('twins.yes'), wait(0.6),
         fade(1, 1.2), view('room'), actor('nanny', { x: 850, pose: 'stand', facing: -1 }), fade(0, 1.4), wait(0.6),
-        say('twins.box'), wait(0.6), fade(1, 2.2), wait(0.8), card('card.end'), goto('title'),
+        say('twins.box'), wait(0.6), fade(1, 2.2), wait(0.8), goto('river'),
       ],
     },
   ],

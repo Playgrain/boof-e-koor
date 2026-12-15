@@ -154,7 +154,8 @@ export function drawRoom(g: Ctx, world: World, plaster: HTMLCanvasElement, optio
       }
     }
   }
-  if (!day) items.push({ depth: lamp.depth, draw: () => drawLamp(g, world, t, options.calm) });
+  // In the small room there is no lamp by day. In the first one it has burned all night.
+  if (!day || !small) items.push({ depth: lamp.depth, draw: () => drawLamp(g, world, t, options.calm) });
   items.sort((a, b) => b.depth - a.depth).forEach((i) => i.draw());
 
   drawGlows(g, world, options.glows);

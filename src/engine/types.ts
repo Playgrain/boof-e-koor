@@ -4,7 +4,7 @@ import type { TextKey } from '../text';
 
 export type PuzzleName = keyof typeof puzzles;
 
-export type SceneId = 'prologue' | 'uncle' | 'search' | 'guest' | 'hearse' | 'jar' | 'windows' | 'twins';
+export type SceneId = 'prologue' | 'uncle' | 'search' | 'guest' | 'hearse' | 'jar' | 'windows' | 'twins' | 'river' | 'other' | 'mirror' | 'dawn';
 
 export type Flag =
   | 'drawn' // the three pen cases are finished
@@ -29,6 +29,10 @@ export type Flag =
   | 'sameFace'
   | 'found' // the missing things are back
   | 'oneBack' // one brother has come out
+  | 'looked' // through the gap of the other door
+  | 'dressed' // he looks like the old man, and will from now on
+  | 'left' // the old man has been seen leaving
+  | 'drawAgain' | 'penDown' // the two endings
   | 'again'; // this is not the first time
 
 export type Condition = Flag | `!${Flag}`;
@@ -46,7 +50,7 @@ export type ActorId = 'painter' | 'uncle' | 'girl' | 'nanny';
 export type Pose = 'stand' | 'walk' | 'sit' | 'reach' | 'lie';
 export type PropId = 'table' | 'stool' | 'door' | 'shelf' | 'flask' | 'opening' | 'steps' | 'bed' | 'suitcase' | 'jar' | 'knife' | 'drawing';
 export type StainId = 'steps';
-export type HotspotId = PropId | 'uncle' | 'wall' | 'girl' | 'tree0' | 'tree1' | 'tree2' | 'house' | 'stream' | 'windows' | 'nanny';
+export type HotspotId = PropId | 'uncle' | 'wall' | 'girl' | 'tree0' | 'tree1' | 'tree2' | 'house' | 'stream' | 'windows' | 'nanny' | 'cloak';
 
 export interface Actor {
   x: number;
@@ -92,9 +96,9 @@ export interface Hotspot {
   if?: Condition[];
 }
 
-export type SoundName = 'knock' | 'door' | 'laugh' | 'join' | 'bolt' | 'paper' | 'latch' | 'splash' | 'dig' | 'hiss' | 'blow' | 'match' | 'phraseA' | 'phraseB' | 'phraseC';
-export type AmbienceName = 'lamp' | 'wind' | 'water' | 'cart' | 'fly';
-export type View = 'room' | 'case' | 'opening' | 'eyes' | 'ride' | 'wash' | 'jar' | 'smoke' | 'window' | 'play';
+export type SoundName = 'knock' | 'door' | 'laugh' | 'join' | 'bolt' | 'paper' | 'latch' | 'splash' | 'dig' | 'hiss' | 'drop' | 'owl' | 'blow' | 'match' | 'phraseA' | 'phraseB' | 'phraseC';
+export type AmbienceName = 'lamp' | 'wind' | 'water' | 'cart' | 'fly' | 'hum';
+export type View = 'room' | 'case' | 'opening' | 'eyes' | 'ride' | 'wash' | 'jar' | 'smoke' | 'window' | 'play' | 'river' | 'gap' | 'mirror' | 'leaving' | 'empty';
 
 export type Action =
   | { do: 'wait'; seconds: number }
@@ -143,7 +147,7 @@ export interface HintDef {
 
 export interface SceneDef {
   id: SceneId;
-  place: 'room' | 'road' | 'burial';
+  place: 'room' | 'road' | 'burial' | 'corridor';
   /** Gray light from the windows instead of the lamp. */
   day?: boolean;
   /** The room of part two, with nearer walls. */

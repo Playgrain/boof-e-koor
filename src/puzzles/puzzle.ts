@@ -1,4 +1,4 @@
-import type { SoundName } from '../engine/types';
+import type { Flag, SoundName } from '../engine/types';
 import type { TextKey } from '../text';
 
 /** Something in a puzzle that can be pressed or moved. The input layer makes a real button of it. */
@@ -28,6 +28,8 @@ export abstract class Puzzle {
   /** Goes up whenever the player gets further. */
   progress = 0;
   time = 0;
+  /** Set this when the story should remember how it was solved. */
+  flag: Flag | null = null;
 
   abstract handles(): Handle[];
   update(dt: number): void {
@@ -41,7 +43,9 @@ export abstract class Puzzle {
     void [id, x, y];
   }
   /** A touch beside every handle. */
-  touch(): void {}
+  touch(x: number, y: number): void {
+    void [x, y];
+  }
   /** For development and tests: one step toward the solution. */
   abstract solve(): void;
 }

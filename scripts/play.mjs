@@ -333,6 +333,66 @@ const chapters = {
     await shot('which');
     await press('handle:second');
   },
+  async river() {
+    await until((s) => s.scene === 'river' && s.puzzling, 'the river');
+    await shot('river-start');
+    await pull('self', { x: 330, y: 640 });
+    await wait(300);
+    await shot('river-wrong');
+    await pull('self', { x: 760, y: 500 });
+    await wait(150);
+    await shot('river-near');
+    await pull('self', { x: 694, y: 486 });
+    await until((s) => s.line === 'river.here', 'the picture');
+    await shot('river-right');
+  },
+  async other() {
+    await until((s) => s.scene === 'other' && s.free, 'the corridor');
+    await shot('corridor');
+    await use('door');
+    await until((s) => s.flags.looked && s.free, 'the gap');
+    await use('cloak');
+    await until((s) => s.puzzling, 'the cloak');
+    await shot('disguise-start');
+    await press('handle:cloak');
+    await wait(700);
+    await press('handle:scarf');
+    await wait(700);
+    await shot('disguise-worn');
+    await press('handle:back');
+    await wait(900);
+    await shot('disguise-bent');
+    await pull('lamp', { x: 474, y: 764 });
+    await wait(900);
+    await shot('disguise-fits');
+    await until((s) => s.puzzling && s.flags.dressed, 'one thing left');
+    await wait(300);
+    await shot('laugh-word');
+    await press('handle:laugh');
+    await wait(2600 / Number(speed));
+    await shot('laughing');
+  },
+  async mirror() {
+    await until((s) => s.scene === 'mirror' && s.puzzling, 'the mirror');
+    await shot('mirror-dark');
+    await pull('lamp', { x: 480, y: 760 });
+    await wait(900);
+    await shot('mirror-half');
+    await pull('lamp', { x: 620, y: 750 });
+    await wait(2400 / Number(speed));
+    await shot('mirror-light');
+  },
+  async dawn() {
+    await until((s) => s.scene === 'dawn' && s.free, 'dawn');
+    await shot('dawn');
+    await use('door');
+    await until((s) => s.flags.left && s.free, 'the fog');
+    await use('table');
+    await until((s) => s.puzzling, 'the pen');
+    await wait(300);
+    await shot('choice');
+    await press(lang === 'fa' ? 'handle:draw' : 'handle:down');
+  },
 };
 
 try {
