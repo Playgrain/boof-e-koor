@@ -2,6 +2,8 @@
 
 A lonely painter makes the same picture every night. One night he sees it through a hole in his wall, alive. By morning the hole was never there.
 
+**[Play it in the browser](https://playgrain.github.io/boof-e-koor/)**
+
 A short, quiet, frightening 2D adventure for the browser, with light puzzles about a lamp and its shadows. Prologue, nine chapters and an ending, in English and Persian. Based on the novella by Sadegh Hedayat.
 
 No combat, no chases, no score. Nothing can be lost and no puzzle can be failed for good. Best played in the dark, with sound.
@@ -49,7 +51,7 @@ npm run screens -- http://localhost:5173/                # every menu, on a desk
 
 `dist/` works from any folder and loads nothing from the network.
 
-For GitHub Pages there is a workflow that only runs when someone starts it: first choose "GitHub Actions" as the source under Settings, Pages. Then open Actions, "Publish to GitHub Pages", "Run workflow".
+The game is on GitHub Pages. A push does not change it: to publish a new version, open Actions, "Publish to GitHub Pages", "Run workflow".
 
 ## How it is made
 

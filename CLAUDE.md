@@ -54,4 +54,4 @@ World rules: shadows that fit become true. Shadows do not lie: the painter and e
 - Lines are short, calm and plain. No exclamation marks. Every key exists in both languages. The Persian still needs a native review.
 - At most one background sound per scene, and at most 8 laughs in the whole game (7 used).
 - No runtime dependencies, no network requests, no audio or image files except the icon.
-- Push to `main` (private repository, GitHub account `anvari1313`) after each milestone. `.github/workflows/pages.yml` publishes to GitHub Pages and only runs when started by hand. Never start it unless asked.
+- Push to `main` (public repository, GitHub account `anvari1313`) after each milestone. `.github/workflows/pages.yml` publishes to https://playgrain.github.io/boof-e-koor/ and only runs when started by hand. Never start it unless asked.
