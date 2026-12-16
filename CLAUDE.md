@@ -2,7 +2,7 @@
 
 A short, frightening 2D browser game by Playgrain, based on Sadegh Hedayat's novella. The full brief, with later decisions at its end, is `docs/DESIGN.md`. Read it before changing story, puzzles or mood, and update it when the design changes.
 
-Status: all 7 milestones are built. Open: the user has not played milestones 3 to 7 yet, the Persian needs a native review, the choice between the three laughs, and the license (ask, do not choose one).
+Status: all 7 milestones are built. Open: the user has not played milestones 3 to 7 yet, and the Persian needs a native review. The laugh is `deep`, chosen by the user. License: all rights reserved.
 
 ## Commands
 

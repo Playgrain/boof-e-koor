@@ -9,7 +9,7 @@ export class Sound {
   private dry!: GainNode;
   private near!: GainNode;
   /** Which of the throats in laugh.ts he has. */
-  throat: ThroatName = 'near';
+  throat: ThroatName = 'deep';
   private wet!: ConvolverNode;
   private current: { name: AmbienceName; out: GainNode; stop: () => void } | null = null;
   private wanted: AmbienceName | null = null;

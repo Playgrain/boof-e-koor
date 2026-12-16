@@ -60,7 +60,7 @@ export function makeRoom(ctx: BaseAudioContext, seconds = 1.3): ConvolverNode {
 }
 
 /** It begins on the other side of the wall. The last two breaths do not. */
-export function laugh(ctx: BaseAudioContext, out: AudioNode, at: number, throat: ThroatName = 'near'): void {
+export function laugh(ctx: BaseAudioContext, out: AudioNode, at: number, throat: ThroatName = 'deep'): void {
   const samples = laughSamples(ctx.sampleRate, THROATS[throat]);
   const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
   buffer.getChannelData(0).set(samples);

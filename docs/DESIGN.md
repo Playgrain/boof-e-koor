@@ -353,4 +353,6 @@ Decisions made while building, newest milestone last. The brief above is otherwi
 ### Milestone 7
 
 - **Publishing is manual.** The workflow runs all checks, builds and publishes, and only starts by hand. It has not been run.
-- **Still open:** the license, a native review of the Persian, and the choice between the three laughs.
+- **License:** all rights reserved, chosen by the user. The fonts keep their own licenses.
+- **Laugh:** `deep`, chosen by the user after hearing all three.
+- **Still open:** a native review of the Persian.

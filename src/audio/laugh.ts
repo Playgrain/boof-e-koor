@@ -60,7 +60,7 @@ function resonance(rate: number): (x: number, frequency: number, width: number) 
   };
 }
 
-export function laughSamples(rate: number, throat: Throat = THROATS.near, seed = 5): Float32Array {
+export function laughSamples(rate: number, throat: Throat = THROATS.deep, seed = 5): Float32Array {
   const out = new Float32Array(Math.floor(rate * LAUGH_SECONDS));
   const next = random(seed);
   const tract = [resonance(rate), resonance(rate), resonance(rate), resonance(rate)];

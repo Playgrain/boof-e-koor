@@ -60,3 +60,7 @@ TypeScript, Canvas 2D and the Web Audio API, without a game engine or runtime de
 - Based on the novella *Boof-e Koor* (*The Blind Owl*) by Sadegh Hedayat. All text was written for this game.
 - Fonts: [EB Garamond](public/fonts/EBGaramond-OFL.txt) and [Amiri](public/fonts/Amiri-OFL.txt), both under the SIL Open Font License 1.1.
 - A Playgrain game.
+
+## License
+
+All rights reserved. See [LICENSE](LICENSE). The fonts keep their own licenses.
