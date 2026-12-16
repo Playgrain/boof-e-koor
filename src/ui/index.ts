@@ -170,7 +170,10 @@ export class Ui {
       icon.alt = '';
       maker.prepend(icon);
       maker.dir = 'ltr';
-      return [maker, this.element('h1', '', this.text('title.main')), this.element('p', 'other', this.text('title.other')), low];
+      // The Playgrain homepage is one folder up.
+      const home = this.button('title.home', () => location.assign('../'));
+      home.classList.add('home');
+      return [maker, this.element('h1', '', this.text('title.main')), this.element('p', 'other', this.text('title.other')), low, home];
     }, act.go ? 'title.continue' : 'title.begin');
   }
 

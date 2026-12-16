@@ -5,6 +5,7 @@ export const fa: Record<TextKey, string> = {
   'title.other': 'Boof-e Koor',
   'title.main': 'بوف کور',
   'title.begin': 'آغاز',
+  'title.home': 'بازگشت به Playgrain',
   'title.language': 'English',
 
   'note.body': 'در این بازی قتل، مرگ، مصرف مواد مخدر، بیماری و نفرت از زنان هست. برای بازیکنان بزرگسال ساخته شده است.',

@@ -2,6 +2,7 @@ export const en = {
   'title.other': 'بوف کور',
   'title.main': 'Boof-e Koor',
   'title.begin': 'Begin',
+  'title.home': 'Back to Playgrain',
   'title.language': 'فارسی',
 
   'note.body':
