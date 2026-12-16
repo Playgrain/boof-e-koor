@@ -192,7 +192,7 @@ Sound carries half of the fear, so treat it as equal to the picture.
 - **Title:** the empty wall, the lamp, and the owl's shadow. The title is shown in Persian and Latin letters: بوف کور and Boof-e Koor. Options: "Begin" or "Continue", "Chapters" once reached, and "Settings".
 - **Settings:** language, volume, text size, text speed, stronger contrast, reduced motion, and always showing usable objects.
 - **In game:** no permanent interface except one small mark in a corner for the menu.
-- **Credits:** the book and author, font licenses, and the Playgrain icon with "A Playgrain game". The icon appears only here and as the favicon, because its bright colors would break the mood elsewhere.
+- **Credits:** the book and author, font licenses, and the Playgrain icon with "A Playgrain game". The icon appears only here, small above the name on the title screen, and as the favicon, because its bright colors would break the mood elsewhere.
 - Save automatically at the start of each scene in `localStorage`, with a version number. Wrap all access in try/catch, and keep the game fully playable if storage is missing or corrupt.
 
 ## 12. Technology

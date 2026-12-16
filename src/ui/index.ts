@@ -164,7 +164,13 @@ export class Ui {
         this.button('menu.settings', act.settings),
         this.button('title.language', () => this.switchLanguage(), this.otherLanguage),
       );
-      return [this.element('h1', '', this.text('title.main')), this.element('p', 'other', this.text('title.other')), low];
+      const maker = this.element('p', 'maker', 'Playgrain');
+      const icon = document.createElement('img');
+      icon.src = `${import.meta.env.BASE_URL}icon.svg`;
+      icon.alt = '';
+      maker.prepend(icon);
+      maker.dir = 'ltr';
+      return [maker, this.element('h1', '', this.text('title.main')), this.element('p', 'other', this.text('title.other')), low];
     }, act.go ? 'title.continue' : 'title.begin');
   }
 
@@ -185,7 +191,7 @@ export class Ui {
     }, list[list.length - 1].key);
   }
 
-  /** The bright colors of the icon appear here and nowhere else in the game. */
+  /** The bright colors of the icon appear only here and on the title screen. */
   showCredits(back: () => void): void {
     this.show('credits', () => {
       const icon = document.createElement('img');
