@@ -191,7 +191,7 @@ export class Ui {
     }, list[list.length - 1].key);
   }
 
-  /** The bright colors of the icon appear only here and on the title screen. */
+  /** The bright colors of the icon appear only here; the title screen shows it in grayscale. */
   showCredits(back: () => void): void {
     this.show('credits', () => {
       const icon = document.createElement('img');
